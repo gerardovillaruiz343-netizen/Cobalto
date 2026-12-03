@@ -1,25 +1,27 @@
 <p align="center">
-  <img src="assets/axo.svg" width="160" alt="Axo, el ajolote azul de Cobalto">
+  <img src="assets/axo-3d.png" width="640" alt="Axo, el ajolote azul de Cobalto, en 3D con lentes, saludando y con corona">
 </p>
 
 <h1 align="center">Cobalto</h1>
 
 <p align="center">Aprende <b>HTML, CSS, JavaScript y Python</b> por niveles, escribiendo código de verdad.</p>
 
-Cobalto es una web para aprender a programar como si fuera un juego: un camino de niveles, explicaciones cortas, ejercicios variados y retos donde escribes y ejecutas código real. Te acompaña **Axo**, un ajolote azul.
+Cobalto es una web para aprender a programar como si fuera un juego: un camino de niveles, explicaciones cortas, ejercicios variados y retos donde escribes y ejecutas código real. Te acompaña **Axo**, un ajolote azul en 3D que te habla, te enseña y te da pistas.
 
 ## Qué incluye
 
 - **4 cursos, 25 unidades, 123 lecciones y más de 540 ejercicios**, desde comentarios, variables y funciones hasta `()`, `{}`, `[]`, el DOM, clases y archivos.
 - **8 tipos de ejercicio**: explicaciones con ejemplo ejecutable, opción múltiple, completar huecos, escribir la respuesta, ordenar líneas, unir parejas, retos de código con pruebas automáticas y **terminal de Python**.
 - **Código real**: Python corre en el navegador con Pyodide (en un worker, con protección contra bucles infinitos), JavaScript en un worker aislado y HTML/CSS con vista previa en vivo.
+- **Axo IA**, un tutor que explica temas, revisa tu código (Python, JavaScript, HTML y CSS), te explica los errores y da pistas en tres niveles. **No hace proyectos ni da soluciones completas**: si le pides «créame una web completa», te ayuda a construirla paso a paso.
+- **Voces**: Axo lee las lecciones en voz alta. Usa audios de ElevenLabs cuando existen y, si no, la voz del navegador. Su boca se mueve mientras habla.
+- **Axo en 3D**, dibujado con un motor WebGL propio (sin librerías): 7 caras, 7 accesorios, animaciones, parpadeo y te sigue con la mirada. Si el dispositivo no soporta 3D, aparece la versión 2D.
 - **Camino de niveles** con cofres, misiones al final de cada unidad, pruebas de unidad y opción de saltar unidades.
 - **Juego**: XP, racha diaria, corazones, gemas, misiones diarias, 21 logros, tienda y accesorios para Axo.
 - **Aprendizaje real**: los errores vuelven en la práctica, cada unidad tiene una guía, y hay pistas y soluciones en los retos.
 - **Laboratorio**: editor y terminal de Python (`python`, `python main.py`, `ls`, `cat`…), consola de JavaScript y editor web con HTML, CSS y JS.
 - **Chuleta**: todos los símbolos (`( )`, `{ }`, `[ ]`, `< >`, `#`, `=>`…) explicados en cada lenguaje.
 - Sonidos generados con Web Audio, animaciones, confeti, tema oscuro y diseño adaptable a celular.
-- Íconos de [Lucide](https://lucide.dev).
 
 ## Cómo usarla
 
@@ -30,6 +32,25 @@ Es un sitio estático, no necesita instalación ni servidor propio.
 
 El progreso se guarda en el navegador y se puede descargar o cargar desde *Ajustes*.
 
+## Axo IA
+
+- **Básica** (por defecto): responde al instante y sin internet. Busca en más de 100 temas propios, en las lecciones y en la chuleta; analiza tu código para encontrar errores comunes (dos puntos o paréntesis que faltan, sangría, nombres mal escritos, etiquetas sin cerrar, propiedades de CSS que no existen…) y conoce el ejercicio que estás resolviendo para darte pistas sin revelar la respuesta.
+- **Avanzada** (beta, opcional en *Ajustes*): descarga una vez un modelo de IA pequeño (cerca de 1 GB) que corre en tu dispositivo con [WebLLM](https://github.com/mlc-ai/web-llm). Necesita WebGPU (Chrome o Edge recientes). Sigue las mismas reglas y recorta cualquier bloque de código largo.
+
+## Voces de ElevenLabs para todos
+
+Tu clave de ElevenLabs nunca debe ir dentro de la página, porque cualquiera podría verla. Por eso las voces se generan una vez y se guardan como audios en la carpeta `voces/`:
+
+1. En GitHub ve a *Settings → Secrets and variables → Actions → New repository secret* y crea `ELEVENLABS_API_KEY` con tu clave.
+2. Ve a *Actions → Voces de ElevenLabs → Run workflow* y elige cuántos caracteres gastar. El curso completo tiene unos 47,000; el plan gratis da 10,000 al mes.
+3. El workflow genera los MP3, los sube al repositorio y continúa donde se quedó cada vez que lo vuelves a correr.
+
+También puedes hacerlo en tu computadora: `ELEVENLABS_API_KEY=tu_clave node herramientas/voces.mjs --max 7000` (usa `--estimar` para ver cuánto falta y `--listar-voces` para ver tus voces).
+
+Con el plan gratis, la API solo permite las voces predeterminadas y el uso debe ser no comercial y con atribución (ya aparece en los créditos). Con un plan de pago puedes usar voces en español latino de la biblioteca poniendo su ID en el campo *voz* del workflow.
+
+En *Ajustes → Voz de Axo* también puedes poner tu propia clave para escuchar ElevenLabs al instante en tu navegador.
+
 ## Estructura
 
 ```
@@ -37,12 +58,23 @@ index.html
 css/app.css
 js/util.js           utilidades
 js/sonido.js         efectos de sonido
-js/mascota.js        Axo en SVG
+js/mascota.js        Axo en SVG (respaldo)
+js/axo3d.js          Axo en 3D con WebGL
 js/motor-js.js       ejecución de JavaScript
 js/ejecutor.js       Python (Pyodide), JavaScript y vista web
 js/editor.js         editor con colores y terminal
 js/cursos/*.js       lecciones de HTML, CSS, JavaScript y Python
 js/chuleta.js        referencia rápida
+js/voz-texto.js      convierte lecciones y código en texto para leer en voz alta
+js/voz.js            voz del navegador, audios y ElevenLabs
+js/ia-saber.js       temas que conoce Axo IA
+js/ia.js             Axo IA: búsqueda, análisis de código, pistas y chat
 js/app.js            camino, lecciones, misiones, tienda y perfil
-js/workers/          workers de Python y JavaScript
+js/workers/          workers de Python, JavaScript y la IA avanzada
+herramientas/voces.mjs        generador de voces de ElevenLabs
+.github/workflows/voces.yml   botón para generar voces desde GitHub
 ```
+
+## Créditos
+
+Íconos de [Lucide](https://lucide.dev), Python en el navegador con [Pyodide](https://pyodide.org), IA avanzada con [WebLLM](https://github.com/mlc-ai/web-llm) y voces opcionales de [ElevenLabs](https://elevenlabs.io).

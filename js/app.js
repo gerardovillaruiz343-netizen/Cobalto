@@ -117,7 +117,7 @@ function estadoNuevo() {
     xpDias: {}, hechas: {}, cofres: {}, pruebas: {}, errores: {},
     misiones: null, logros: {}, compras: [], acc: null, boostHasta: 0,
     stats: { lecciones: 0, correctas: 0, respuestas: 0, ejecuciones: 0, perfectas: 0, comboMax: 0, retos: 0, practicas: 0, segundos: 0, cursos: {}, madrugador: false, nocturno: false },
-    ajustes: { sonido: true, volumen: 0.7, vibrar: true, oscuro, ilimitado: false },
+    ajustes: { sonido: true, volumen: 0.7, vibrar: true, oscuro, ilimitado: false, axo3d: true, voz: true, vozAuto: true, vozVel: 1, vozProv: 'navegador', ia: 'basica' },
     lab: {}, onboard: false
   };
 }
@@ -834,6 +834,7 @@ function labPy(el) {
   iconos(el);
   const st = App.st;
   const ed = crearEditor($('.lab-ed', el), { codigo: st.lab.py != null ? st.lab.py : EJEMPLOS.py[0].c, lang: 'py', alCambiar: debounce(v => { st.lab.py = v; guardar(); }, 400) });
+  App.ctxLab = { lang: () => 'py', codigo: () => ed.valor, ultimo: null };
   const term = crearTerminal($('.lab-term', el), {
     modo: 'shell',
     titulo: 'Terminal',
@@ -862,6 +863,7 @@ function labJs(el) {
   iconos(el);
   const st = App.st;
   const ed = crearEditor($('.lab-ed', el), { codigo: st.lab.js != null ? st.lab.js : EJEMPLOS.js[0].c, lang: 'js', alCambiar: debounce(v => { st.lab.js = v; guardar(); }, 400) });
+  App.ctxLab = { lang: () => 'js', codigo: () => ed.valor, ultimo: null };
   const out = $('.consola-out', el);
   const linea = (s, nivel) => {
     const p = document.createElement('p');
@@ -875,6 +877,7 @@ function labJs(el) {
     Son.play('run');
     let hubo = false;
     const r = await JsRun.correr(ed.valor, [], { espera: 1600, limite: 3000, alLog: m => { hubo = true; linea(m.s, m.nivel); } });
+    App.ctxLab.ultimo = r;
     if (r.error) {
       linea(formatoError(r.error), 'error');
       const p = pistaError(r.error);
@@ -904,6 +907,7 @@ function labWeb(el) {
   const st = App.st;
   const w = st.lab.web || { html: EJEMPLOS.web[0].html, css: EJEMPLOS.web[0].css, js: EJEMPLOS.web[0].js };
   st.lab.web = w;
+  App.ctxLab = { lang: () => App.webTab, codigo: () => w[App.webTab] || '', ultimo: null };
   const tab = App.webTab;
   el.innerHTML = '<div class="lab-grid web"><div class="lab-panel"><div class="panel-cab"><div class="web-tabs">' + [['html', 'index.html'], ['css', 'estilos.css'], ['js', 'app.js']].map(t => '<button class="web-tab' + (tab === t[0] ? ' activo' : '') + '" data-wt="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div class="panel-acc">' + selectorEjemplos(EJEMPLOS.web) + '</div></div><div class="lab-ed"></div></div><div class="lab-panel"><div class="prev web-prev"><div class="prev-cab">' + ic('eye') + 'Vista previa</div><iframe class="prev-frame" title="Vista previa"></iframe></div><div class="consola chica"><div class="consola-cab"><span>' + ic('terminal') + 'Consola</span></div><div class="consola-out" role="log"></div></div></div></div>';
   iconos(el);
@@ -1163,10 +1167,83 @@ function vistaAjustes() {
     sw('vibrar', 'Vibración', 'El celular vibra al equivocarte') +
     sw('oscuro', 'Tema oscuro', 'Colores oscuros para la noche') +
     sw('ilimitado', 'Modo aprendizaje', 'Corazones ilimitados: equivocarte no tiene castigo') +
+    sw('axo3d', 'Axo en 3D', 'Animado en 3D y te sigue con la mirada. Apágalo si tu dispositivo va lento') +
     '</section>' +
+    ajustesVoz(a) +
+    ajustesIA(a) +
     '<section class="tarjeta aj-grupo"><h2>Meta diaria</h2><div class="metas">' + [[10, 'Relajada'], [20, 'Normal'], [30, 'Seria'], [50, 'Intensa']].map(m => '<button class="meta-op' + (App.st.meta === m[0] ? ' activo' : '') + '" data-act="meta" data-v="' + m[0] + '"><b>' + m[1] + '</b><small>' + m[0] + ' XP al día</small></button>').join('') + '</div></section>' +
     '<section class="tarjeta aj-grupo"><h2>Tu progreso</h2><p class="aj-nota">Se guarda en este navegador. Descárgalo para moverlo a otro dispositivo.</p><div class="aj-botones"><button class="btn blanco btn-sm" data-act="exportar">' + ic('download') + 'Descargar progreso</button><button class="btn blanco btn-sm" data-act="importar">' + ic('upload') + 'Cargar progreso</button><button class="btn rojo btn-sm" data-act="reiniciar">' + ic('trash-2') + 'Borrar todo</button></div></section>' +
-    '<p class="creditos">' + logoSvg(22) + ' Cobalto. Hecho para aprender de verdad. Iconos de Lucide.</p>';
+    '<p class="creditos">' + logoSvg(22) + ' Cobalto. Hecho para aprender de verdad. Iconos de Lucide. Voces del navegador o de ElevenLabs.</p>';
+}
+
+function opciones(lista, actual) {
+  return lista.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === actual ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
+}
+
+function ajustesVoz(a) {
+  const nav = Voz.vocesNavegador();
+  const c = Voz.conf();
+  const lista = (c.lista || []).map(v => [v.id, v.nombre + (v.cat ? ' · ' + v.cat : '')]);
+  if (c.voz && !lista.some(v => v[0] === c.voz)) lista.unshift([c.voz, c.voz]);
+  return '<section class="tarjeta aj-grupo"><h2>Voz de Axo</h2>' +
+    '<label class="aj-fila"><span><b>Voz</b><small>Axo puede leerte las lecciones en voz alta</small></span><span class="switch"><input type="checkbox" data-aj="voz" ' + (a.voz ? 'checked' : '') + '><span></span></span></label>' +
+    '<label class="aj-fila"><span><b>Leer automáticamente</b><small>Lee cada pantalla de la lección al aparecer</small></span><span class="switch"><input type="checkbox" data-aj="vozAuto" ' + (a.vozAuto ? 'checked' : '') + '><span></span></span></label>' +
+    '<label class="aj-fila"><span><b>Velocidad</b><small>Qué tan rápido habla</small></span><input class="rango" type="range" min="0.7" max="1.4" step="0.1" value="' + (a.vozVel || 1) + '" data-aj="vozVel" aria-label="Velocidad de la voz"></label>' +
+    '<label class="aj-fila"><span><b>Origen de la voz</b><small>La del navegador es gratis; ElevenLabs suena más natural</small></span><select class="aj-sel" data-aj="vozProv" aria-label="Origen de la voz">' + opciones([['navegador', 'Navegador (gratis)'], ['elevenlabs', 'ElevenLabs (tu clave)']], a.vozProv) + '</select></label>' +
+    (a.vozProv !== 'elevenlabs' && nav.length ? '<label class="aj-fila"><span><b>Voz del navegador</b><small>Elige la que más te guste</small></span><select class="aj-sel" data-vz="nav" aria-label="Voz del navegador">' + opciones([['', 'Automática']].concat(nav.map(v => [v.voiceURI, v.name + ' (' + v.lang + ')'])), c.nav || '') + '</select></label>' : '') +
+    (a.vozProv === 'elevenlabs' ? '<div class="eleven"><label class="campo-aj"><span>Clave de API de ElevenLabs</span><input class="campo" type="password" data-vz="clave" value="' + esc(c.clave || '') + '" placeholder="sk_…" autocomplete="off" spellcheck="false"></label>' +
+      '<div class="aj-botones"><button class="btn blanco btn-sm" data-act="vozEleven">' + ic('refresh-cw') + 'Cargar mis voces</button></div>' +
+      (lista.length ? '<label class="campo-aj"><span>Voz de ElevenLabs</span><select class="aj-sel ancho" data-vz="voz">' + opciones(lista, c.voz) + '</select></label>' : '') +
+      '<label class="campo-aj"><span>Modelo</span><select class="aj-sel ancho" data-vz="modelo">' + opciones([['eleven_flash_v2_5', 'Flash v2.5 (rápido y barato)'], ['eleven_multilingual_v2', 'Multilingual v2 (mejor calidad)']], c.modelo || 'eleven_flash_v2_5') + '</select></label>' +
+      '<p class="aj-nota">Tu clave se guarda solo en este navegador y no va en la descarga de tu progreso. Con el plan gratis solo funcionan las voces predeterminadas. Para que todos escuchen voces de ElevenLabs sin clave, usa el generador de voces del repositorio.</p></div>' : '') +
+    '<div class="aj-botones"><button class="btn blanco btn-sm" data-act="probarVoz">' + ic('volume-2') + 'Probar voz</button></div></section>';
+}
+
+function estadoIA() {
+  const L = IA.LLM;
+  if (L.estado === 'listo') return ic('circle-check') + '<span>IA avanzada lista' + (L.modelo ? ' · ' + esc(L.modelo.replace(/-MLC$/, '')) : '') + '</span>';
+  if (L.estado === 'cargando') return '<div class="barra-prog"><span style="width:' + Math.round(L.progreso * 100) + '%"></span></div><span>Descargando la IA… ' + Math.round(L.progreso * 100) + '%</span>';
+  if (L.estado === 'error') return ic('circle-x') + '<span>' + esc(L.error) + '</span><button class="btn blanco btn-sm" data-act="iaDescargar">Reintentar</button>';
+  return '<span>La primera vez descarga un modelo de IA (cerca de 1 GB) y luego funciona sin internet.</span><button class="btn blanco btn-sm" data-act="iaDescargar">' + ic('download') + 'Descargar ahora</button>';
+}
+
+function ajustesIA(a) {
+  return '<section class="tarjeta aj-grupo"><h2>Axo IA</h2>' +
+    '<label class="aj-fila"><span><b>Modo</b><small>Básica: instantánea y sin descargas. Avanzada: una IA real que corre en tu dispositivo (necesita WebGPU)</small></span><select class="aj-sel" data-aj="ia" aria-label="Modo de Axo IA">' + opciones([['basica', 'Básica'], ['avanzada', 'Avanzada (beta)']], a.ia) + '</select></label>' +
+    (a.ia === 'avanzada' ? '<div class="ia-estado" id="iaEstado">' + estadoIA() + '</div>' : '') +
+    '<p class="aj-nota">Axo IA explica temas, da pistas, revisa tu código y te explica los errores. Nunca hace proyectos ni tareas completas por ti: está para que aprendas.</p>' +
+    '<div class="aj-botones"><button class="btn blanco btn-sm" data-act="abrirIA">' + ic('sparkles') + 'Hablar con Axo IA</button></div></section>';
+}
+
+function pintarEstadoIA() {
+  const e = $('#iaEstado');
+  if (e) {
+    e.innerHTML = estadoIA();
+    iconos(e);
+  }
+}
+
+function descargarIA() {
+  IA.LLM.cargar(() => pintarEstadoIA()).then(() => {
+    pintarEstadoIA();
+    toast(ic('sparkles') + ' ¡IA avanzada lista!', 'info');
+  }).catch(() => pintarEstadoIA());
+  pintarEstadoIA();
+}
+
+async function cargarVocesEleven() {
+  const c = Voz.conf();
+  if (!c.clave) return toast('Primero pega tu clave de ElevenLabs', 'info');
+  try {
+    const lista = await Voz.vocesEleven(c.clave);
+    c.lista = lista.slice(0, 60).map(v => ({ id: v.id, nombre: v.nombre, cat: v.cat }));
+    if (!c.voz && c.lista[0]) c.voz = c.lista[0].id;
+    Voz.guardarConf(c);
+    render();
+    toast(ic('volume-2') + ' ' + c.lista.length + ' voces cargadas', 'info');
+  } catch (e) {
+    toast(e.message, 'info', 4200);
+  }
 }
 
 function exportar() {
@@ -1266,10 +1343,20 @@ function clickGlobal(e) {
   else if (a === 'importar') importar();
   else if (a === 'reiniciar') confirmarReinicio();
   else if (a === 'nombre') editarNombre();
+  else if (a === 'probarVoz') Voz.decir('¡Hola! Soy Axo. Así sueno cuando te leo las lecciones. ¡A programar!', { forzar: true });
+  else if (a === 'vozEleven') cargarVocesEleven();
+  else if (a === 'iaDescargar') descargarIA();
+  else if (a === 'abrirIA') IA.abrir();
 }
 
 function cambioGlobal(e) {
   const t = e.target;
+  if (t.matches('[data-vz]')) {
+    const c = Voz.conf();
+    c[t.dataset.vz] = t.value.trim();
+    Voz.guardarConf(c);
+    return;
+  }
   if (!t.matches('[data-aj]')) return;
   const k = t.dataset.aj;
   App.st.ajustes[k] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value;
@@ -1278,6 +1365,24 @@ function cambioGlobal(e) {
   if (k === 'sonido' && t.checked) Son.play('ok');
   if (k === 'volumen') Son.play('ok');
   if (k === 'ilimitado') pintarBarra();
+  if (k === 'axo3d') {
+    if (t.checked && !Axo3D.encender()) toast('Tu dispositivo no permite el modo 3D. Axo seguirá en 2D.', 'info', 3600);
+    if (!t.checked) Axo3D.apagar();
+  }
+  if (k === 'voz' && !t.checked) Voz.detener();
+  if (k === 'vozProv') render();
+  if (k === 'ia') {
+    if (t.value === 'avanzada') {
+      IA.LLM.soporta().then(ok => {
+        if (!ok) {
+          App.st.ajustes.ia = 'basica';
+          guardar();
+          render();
+          toast('Tu navegador no tiene WebGPU. Usa Chrome o Edge actualizados para la IA avanzada.', 'info', 4600);
+        } else render();
+      });
+    } else render();
+  }
 }
 
 function inputGlobal(e) {
@@ -1309,7 +1414,7 @@ const TIPOS = {
     html(ej) {
       const web = ['html', 'css', 'web'].indexOf(ej.lang) >= 0 && ej.c && ej.ver !== false;
       const correr = ej.c && (ej.lang === 'js' || ej.lang === 'py') && ej.run !== false;
-      return '<div class="info-cab">' + axo({ tam: 78, animo: 'feliz', acc: App.st.acc }) + '<div class="burbuja"><h2>' + md(ej.h) + '</h2></div></div>' +
+      return '<div class="info-cab">' + axo({ tam: 78, animo: 'feliz', acc: App.st.acc, habla: true }) + '<div class="burbuja"><h2>' + md(ej.h) + '</h2></div></div>' +
         (ej.p ? '<div class="info-txt md">' + md(ej.p) + '</div>' : '') +
         (ej.c ? bloque(ej.c, ej.lang) : '') +
         (web ? '<div class="prev"><div class="prev-cab">' + ic('eye') + 'Resultado</div><iframe class="prev-frame" title="Resultado"></iframe></div>' : '') +
@@ -1589,6 +1694,7 @@ const TIPOS = {
           b.disabled = true;
           const r = ej.lang === 'py' ? await Py.run(est.ed.valor, [], ej.in) : await JsRun.correr(est.ed.valor, []);
           b.disabled = false;
+          est.ultimo = r;
           pintarSalida(sal, r);
           sumarEjecucion();
         }
@@ -1604,6 +1710,7 @@ const TIPOS = {
       if (ej.lang === 'py') r = await Py.run(code, tests, ej.in);
       else if (ej.lang === 'js') r = await JsRun.correr(code, tests);
       else r = await Web.probar(code, tests, { lang: ej.lang, html: ej.html });
+      est.ultimo = r;
       if (sal) pintarSalida(sal, r);
       sumarEjecucion();
       const res = r.res || [];
@@ -1762,7 +1869,7 @@ const Lec = {
     el.id = 'lx';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
-    el.innerHTML = '<header class="lx-cab"><button class="lx-cerrar" data-lx="salir" aria-label="Salir de la lección">' + ic('x') + '</button><div class="lx-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div><div class="lx-vidas"></div></header><main class="lx-main"><div class="lx-ej"></div></main><footer class="lx-pie"></footer>';
+    el.innerHTML = '<header class="lx-cab"><button class="lx-cerrar" data-lx="salir" aria-label="Salir de la lección">' + ic('x') + '</button><div class="lx-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div><button class="lx-herr lx-voz" data-lx="voz" aria-label="Leer en voz alta"></button><button class="lx-herr lx-ia" data-lx="ia" aria-label="Pregúntale a Axo IA">' + ic('sparkles') + '<span>Axo IA</span></button><div class="lx-vidas"></div></header><main class="lx-main"><div class="lx-ej"></div></main><footer class="lx-pie"></footer>';
     document.body.appendChild(el);
     document.body.classList.add('en-leccion');
     iconos(el);
@@ -1801,8 +1908,25 @@ const Lec = {
     };
     if (T.montar) T.montar(caja, ej, s.est, api);
     if (ej.t === 'par') api.listo(false);
+    const tq = $('.ej-q, .burbuja h2', caja);
+    if (tq && App.st.ajustes.voz) tq.insertAdjacentHTML('beforeend', '<button class="btn-oir" type="button" data-lx="leer" aria-label="Escuchar">' + ic('volume-2') + '</button>');
     iconos(caja);
     this.cabecera();
+    this.botonVoz();
+    if (App.st.ajustes.voz && App.st.ajustes.vozAuto) Voz.decir(VozTexto.deEjercicio(ej));
+    else Voz.detener();
+  },
+  botonVoz() {
+    const b = $('.lx-voz', this.el);
+    if (!b) return;
+    const a = App.st.ajustes;
+    const on = a.voz && a.vozAuto;
+    b.hidden = !Voz.soporta && a.vozProv !== 'elevenlabs';
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', on ? 'Silenciar la lectura en voz alta' : 'Leer en voz alta');
+    b.innerHTML = ic(on ? 'volume-2' : 'volume-x');
+    iconos(b);
   },
   cabecera() {
     const s = this.s;
@@ -1930,6 +2054,7 @@ const Lec = {
     }
     this.pie('mal', r);
     this.cabecera();
+    if (App.st.ajustes.voz && App.st.ajustes.vozAuto && s.ej.e) Voz.decir(s.ej.e);
     const v = $('.vidas', this.el);
     if (v) v.classList.add('pierde');
     guardar();
@@ -2004,6 +2129,18 @@ const Lec = {
     if (!b) return;
     const a = b.dataset.lx;
     if (a === 'salir') this.salir();
+    else if (a === 'voz') {
+      const aj = App.st.ajustes;
+      const on = !(aj.voz && aj.vozAuto);
+      aj.voz = aj.voz || on;
+      aj.vozAuto = on;
+      guardar();
+      this.botonVoz();
+      if (on) Voz.decir(VozTexto.deEjercicio(this.s.ej));
+      else Voz.detener();
+      Son.play('tap');
+    } else if (a === 'leer') Voz.decir(VozTexto.deEjercicio(this.s.ej), { forzar: true });
+    else if (a === 'ia') IA.abrir();
     else if (a === 'comprobar') this.comprobar();
     else if (a === 'continuar') this.continuar();
     else if (a === 'seguir') this.seguir();
@@ -2034,6 +2171,7 @@ const Lec = {
     this.s = null;
     this.el = null;
     this.pantallas = [];
+    Voz.detener();
     document.removeEventListener('keydown', this.teclas);
     document.body.classList.remove('en-leccion');
     el.classList.add('saliendo');
@@ -2245,8 +2383,10 @@ function iniciarApp() {
   revisarRacha();
   regenerarCorazones();
   misionesHoy();
+  if (App.st.ajustes.axo3d) Axo3D.encender();
   renderShell();
   render();
+  IA.montar();
   window.addEventListener('hashchange', () => render());
   if (!App.st.onboard) onboarding();
   setInterval(() => {

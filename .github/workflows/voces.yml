@@ -1,0 +1,43 @@
+name: Voces de ElevenLabs
+
+on:
+  workflow_dispatch:
+    inputs:
+      caracteres:
+        description: Máximo de caracteres a gastar en esta corrida
+        default: '7000'
+        required: true
+      voz:
+        description: ID de la voz (vacío = la elige sola)
+        default: ''
+        required: false
+      curso:
+        description: Cursos a narrar (html,css,js,py o vacío para todos)
+        default: ''
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  voces:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generar audios
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          MAX_CARACTERES: ${{ inputs.caracteres }}
+          VOZ: ${{ inputs.voz }}
+          CURSO: ${{ inputs.curso }}
+        run: node herramientas/voces.mjs --max "$MAX_CARACTERES" ${VOZ:+--voz "$VOZ"} ${CURSO:+--curso "$CURSO"}
+      - name: Guardar audios en el repositorio
+        run: |
+          git config user.name "cobalto-voces"
+          git config user.email "cobalto-voces@users.noreply.github.com"
+          git add voces
+          git diff --cached --quiet || git commit -m "Voces nuevas de ElevenLabs"
+          git push

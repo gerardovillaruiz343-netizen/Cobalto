@@ -40,7 +40,8 @@ function axo(op) {
   const branq = (ds, cls) => '<g class="' + cls + '" fill="none" stroke-linecap="round">' + ds.map(d => '<path d="' + d + '" stroke="#ff7aa8" stroke-width="12"/>').join('') + ds.map(d => '<path d="' + d + '" stroke="#ffc6da" stroke-width="4"/>').join('') + '</g>';
   const laptop = op.pose === 'laptop' ? '<g class="axo-laptop"><rect x="60" y="146" width="80" height="44" rx="7" fill="#0c1a3d"/><rect x="66" y="151" width="68" height="33" rx="4" fill="#1747d1"/><path d="M84 162l-7 6 7 6M116 162l7 6-7 6M105 159l-10 18" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="48" y="188" width="104" height="8" rx="4" fill="#3a4a73"/></g>' : '';
   const acc = op.acc && AXO_ACC[op.acc] ? AXO_ACC[op.acc] : '';
-  return '<svg class="axo' + (op.anim === false ? '' : ' axo-anim') + ' axo-' + animo + ' ' + (op.cls || '') + '" width="' + tam + '" height="' + Math.round(tam * 1.12) + '" viewBox="0 -24 200 224" role="img" aria-label="Axo, el ajolote">' +
+  const datos = { animo, brazos: op.brazos || null, acc: op.acc || null, pose: op.pose || null, anim: op.anim !== false, habla: !!op.habla };
+  return '<span class="axo axo-caja ' + (op.cls || '') + '" style="width:' + tam + 'px;height:' + Math.round(tam * 1.12) + 'px" data-axo3d="' + JSON.stringify(datos).replace(/"/g, '&quot;') + '" role="img" aria-label="Axo, el ajolote"><svg class="axo-svg' + (op.anim === false ? '' : ' axo-anim') + ' axo-' + animo + ' ' + (op.cls || '') + '" width="' + tam + '" height="' + Math.round(tam * 1.12) + '" viewBox="0 -24 200 224" aria-hidden="true">' +
     '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7aa7ff"/><stop offset="1" stop-color="#3b6be6"/></linearGradient></defs>' +
     '<ellipse class="axo-sombra" cx="100" cy="194" rx="52" ry="7" fill="' + tinta + '" opacity=".12"/>' +
     '<g class="axo-todo">' +
@@ -60,5 +61,5 @@ function axo(op) {
     '<ellipse cx="140" cy="106" rx="10" ry="6" fill="#ff7aa8" opacity=".55"/>' +
     (brazos === 'arriba' ? arriba : brazos === 'saluda' ? saludo : '') +
     laptop + acc +
-    '</g></svg>';
+    '</g></svg></span>';
 }
