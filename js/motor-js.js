@@ -45,13 +45,25 @@ async function ejecutarJs(m, enviar) {
   };
   let error = null;
   let res = [];
+  let evaluar = null;
+  const rechazo = ev => {
+    const e = ev && ev.reason;
+    if (!error) error = { tipo: (e && e.name) || 'Error', msg: (e && e.message) || String(e), linea: lineaJs(e, 2) };
+    if (ev && ev.preventDefault) ev.preventDefault();
+  };
+  const G = typeof self !== 'undefined' ? self : typeof globalThis !== 'undefined' ? globalThis : null;
+  if (m.espera && G && G.addEventListener) G.addEventListener('unhandledrejection', rechazo);
   try {
-    const cuerpo = m.code + '\n;var __salida = __logs.join("\\n");\nreturn __tests.map(function (__t) { try { return !!eval(__t); } catch (__e) { return false; } });';
+    const cuerpo = m.code + '\n;return function () { var __salida = __logs.join("\\n"); return __tests.map(function (__t) { try { return !!eval(__t); } catch (__e) { return false; } }); };';
     const f = new Function('console', '__tests', '__logs', '__src', cuerpo);
-    res = f(consola, m.tests || [], logs, m.code);
+    evaluar = f(consola, m.tests || [], logs, m.code);
   } catch (e) {
     error = { tipo: (e && e.name) || 'Error', msg: (e && e.message) || String(e), linea: lineaJs(e, 2) };
   }
   if (m.espera) await new Promise(r => setTimeout(r, m.espera));
+  if (m.espera && G && G.removeEventListener) G.removeEventListener('unhandledrejection', rechazo);
+  if (evaluar) {
+    try { res = evaluar(); } catch (e) { res = []; }
+  }
   enviar({ id: m.id, tipo: 'fin', error, res: res || [], out: logs.join('\n') });
 }

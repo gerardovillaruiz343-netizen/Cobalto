@@ -918,6 +918,7 @@ function labWeb(el) {
     frame.srcdoc = Web.documento(w.js, { lang: 'web', html: w.html, css: w.css });
   };
   frame.setAttribute('sandbox', 'allow-scripts allow-modals allow-same-origin');
+  frame.setAttribute('allow', 'clipboard-read; clipboard-write');
   const montarEd = () => {
     const t = App.webTab;
     crearEditor($('.lab-ed', el), {
@@ -1431,7 +1432,7 @@ const TIPOS = {
         sal.textContent = ej.lang === 'py' && !Py.listo ? 'Preparando Python… solo tarda la primera vez.' : 'Ejecutando…';
         Son.play('run');
         b.disabled = true;
-        const r = ej.lang === 'py' ? await Py.run(ej.c, [], ej.in) : await JsRun.correr(ej.c, []);
+        const r = ej.lang === 'py' ? await Py.run(ej.c, [], ej.in) : await JsRun.correr(ej.c, [], { espera: ej.espera || 0 });
         b.disabled = false;
         pintarSalida(sal, r);
         sumarEjecucion();
@@ -1692,7 +1693,7 @@ const TIPOS = {
           sal.textContent = ej.lang === 'py' && !Py.listo ? 'Preparando Python… solo tarda la primera vez.' : 'Ejecutando…';
           Son.play('run');
           b.disabled = true;
-          const r = ej.lang === 'py' ? await Py.run(est.ed.valor, [], ej.in) : await JsRun.correr(est.ed.valor, []);
+          const r = ej.lang === 'py' ? await Py.run(est.ed.valor, [], ej.in) : await JsRun.correr(est.ed.valor, [], { espera: ej.espera || 0 });
           b.disabled = false;
           est.ultimo = r;
           pintarSalida(sal, r);
@@ -1708,7 +1709,7 @@ const TIPOS = {
       if (sal) sal.textContent = ej.lang === 'py' && !Py.listo ? 'Preparando Python… solo tarda la primera vez.' : 'Comprobando…';
       let r;
       if (ej.lang === 'py') r = await Py.run(code, tests, ej.in);
-      else if (ej.lang === 'js') r = await JsRun.correr(code, tests);
+      else if (ej.lang === 'js') r = await JsRun.correr(code, tests, { espera: ej.espera || 0 });
       else r = await Web.probar(code, tests, { lang: ej.lang, html: ej.html });
       est.ultimo = r;
       if (sal) pintarSalida(sal, r);

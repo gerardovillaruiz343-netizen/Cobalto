@@ -83,7 +83,12 @@ const CHULETA = {
     { s: '{ clave: valor }', n: 'Objetos', d: 'Datos con etiquetas.', c: 'const gato = { nombre: "Michi", edad: 3 };\nconsole.log(gato.nombre);' },
     { s: 'querySelector', n: 'Encontrar elementos', d: 'Usa los mismos selectores que CSS.', c: 'const titulo = document.querySelector("#titulo");\ntitulo.textContent = "Nuevo";' },
     { s: 'addEventListener', n: 'Eventos', d: 'Reacciona a clics, teclas y más.', c: 'boton.addEventListener("click", () => {\n  console.log("¡Clic!");\n});' },
-    { s: 'createElement', n: 'Crear elementos', d: 'Crea, llena y agrega.', c: 'const li = document.createElement("li");\nli.textContent = "Nuevo";\nlista.appendChild(li);' }
+    { s: 'createElement', n: 'Crear elementos', d: 'Crea, llena y agrega.', c: 'const li = document.createElement("li");\nli.textContent = "Nuevo";\nlista.appendChild(li);' },
+    { s: 'navigator', n: 'APIs del navegador', d: 'Información del navegador y acceso a APIs como el portapapeles.', c: 'console.log(navigator.language);' },
+    { s: 'Promise .then()', n: 'Promesas', d: 'Un valor que llega más tarde. `.then` cuando se cumple, `.catch` si falla.', c: 'pedirDatos()\n  .then(datos => console.log(datos))\n  .catch(error => console.log("Falló"));' },
+    { s: 'async await', n: 'Esperar promesas', d: '`await` espera el resultado; solo funciona dentro de una función `async`.', c: 'async function main() {\n  const datos = await pedirDatos();\n  console.log(datos);\n}' },
+    { s: 'navigator.clipboard', n: 'Portapapeles', d: '`writeText()` copia y `readText()` lee. Las dos devuelven promesas.', c: 'await navigator.clipboard.writeText("Hola");\nconst texto = await navigator.clipboard.readText();' },
+    { s: 'localStorage', n: 'Guardar datos', d: 'Texto que sigue guardado aunque cierres la página.', c: 'localStorage.setItem("nombre", "Ana");\nconsole.log(localStorage.getItem("nombre"));' }
   ],
   py: [
     { s: 'print()', n: 'Mostrar', d: 'Muestra valores y los separa con espacios.', c: 'print("Hola", 42)' },

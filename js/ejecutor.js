@@ -237,10 +237,12 @@ const JsRun = {
 const Web = {
   BASE: '<style>html{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0c1a3d;line-height:1.45}body{margin:12px}img{max-width:100%}</style>',
   CONSOLA: '<script>window.__logs=[];(function(){function f(x){try{return typeof x==="object"&&x!==null?JSON.stringify(x):String(x)}catch(e){return String(x)}}["log","info","warn","error"].forEach(function(k){var o=console[k];console[k]=function(){var a=[].slice.call(arguments).map(f).join(" ");window.__logs.push(a);try{parent.postMessage({cobalto:"log",nivel:k,s:a},"*")}catch(e){}if(o)o.apply(console,arguments)}});window.addEventListener("error",function(e){var s="Error: "+e.message+(e.lineno?" (línea "+e.lineno+")":"");window.__logs.push(s);try{parent.postMessage({cobalto:"log",nivel:"error",s:s},"*")}catch(x){}})})();<\/script>',
+  ALMACEN: '<script>(function(){function hacer(real,pre){var lista=function(){try{return Object.keys(real).filter(function(x){return x.indexOf(pre)===0})}catch(e){return[]}};var s={getItem:function(k){try{return real.getItem(pre+k)}catch(e){return null}},setItem:function(k,v){try{real.setItem(pre+k,String(v))}catch(e){}},removeItem:function(k){try{real.removeItem(pre+k)}catch(e){}},clear:function(){lista().forEach(function(x){try{real.removeItem(x)}catch(e){}})},key:function(n){var l=lista();return l[n]==null?null:l[n].slice(pre.length)}};Object.defineProperty(s,"length",{get:function(){return lista().length}});return s}try{var L=window.localStorage,S=window.sessionStorage;Object.defineProperty(window,"localStorage",{value:hacer(L,"cobalto-lab:"),configurable:true});Object.defineProperty(window,"sessionStorage",{value:hacer(S,"cobalto-lab:"),configurable:true})}catch(e){}})();<\/script>',
+  PORTAPAPELES: '<script>(function(){var c={writeText:function(t){window.__copiado=String(t);window.__copias=(window.__copias||0)+1;return Promise.resolve()},readText:function(){window.__lecturas=(window.__lecturas||0)+1;return Promise.resolve(window.__pegar!=null?String(window.__pegar):"Texto del portapapeles")},write:function(){window.__copias=(window.__copias||0)+1;return Promise.resolve()},read:function(){return Promise.resolve([])}};try{Object.defineProperty(navigator,"clipboard",{value:c,configurable:true})}catch(e){try{Object.defineProperty(Navigator.prototype,"clipboard",{get:function(){return c},configurable:true})}catch(x){}}})();<\/script>',
   documento(code, op) {
     op = op || {};
     const c = String(code == null ? '' : code);
-    const cab = '<meta charset="utf-8">' + this.BASE + this.CONSOLA;
+    const cab = '<meta charset="utf-8">' + this.BASE + this.CONSOLA + this.ALMACEN + (op.simular ? this.PORTAPAPELES : '');
     if (op.lang === 'css') {
       return '<!DOCTYPE html><html lang="es"><head>' + cab + '<style>' + c + '</style></head><body>' + (op.html || '') + '</body></html>';
     }
@@ -268,7 +270,8 @@ const Web = {
         return e ? w.getComputedStyle(e).getPropertyValue(p).trim() : '';
       },
       src: code,
-      salida: (w.__logs || []).join('\n')
+      salida: (w.__logs || []).join('\n'),
+      espera: ms => new Promise(r => w.setTimeout(r, ms || 0))
     };
   },
   probar(code, tests, op) {
@@ -283,8 +286,8 @@ const Web = {
       const evaluar = () => {
         if (hecho) return;
         hecho = true;
-        setTimeout(() => {
-          let resultado = [];
+        setTimeout(async () => {
+          const resultado = [];
           let out = '';
           try {
             const d = f.contentDocument;
@@ -292,22 +295,25 @@ const Web = {
             const a = this.ayudantes(d, w, String(code));
             const nombres = Object.keys(a);
             const valores = nombres.map(k => a[k]);
-            resultado = tests.map(t => {
+            for (const t of tests) {
+              let v = false;
               try {
-                return !!new Function(...nombres, 'return (' + t + ');')(...valores);
+                v = new Function(...nombres, 'return (' + t + ');')(...valores);
+                if (v && typeof v.then === 'function') v = await Promise.race([Promise.resolve(v).then(Boolean, () => false), new Promise(r => setTimeout(() => r(false), 2500))]);
               } catch (e) {
-                return false;
+                v = false;
               }
-            });
+              resultado.push(!!v);
+            }
             out = (w.__logs || []).join('\n');
           } catch (e) {
-            resultado = tests.map(() => false);
+            while (resultado.length < tests.length) resultado.push(false);
           }
           f.remove();
           res({ res: resultado, out, error: null });
         }, 40);
       };
-      f.srcdoc = this.documento(code, op);
+      f.srcdoc = this.documento(code, Object.assign({}, op, { simular: true }));
       f.onload = evaluar;
       document.body.appendChild(f);
       setTimeout(evaluar, 3000);
@@ -318,6 +324,7 @@ const Web = {
 function previsualizar(f, code, op) {
   op = op || {};
   if (!f.getAttribute('sandbox')) f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+  if (!f.getAttribute('allow')) f.setAttribute('allow', 'clipboard-read; clipboard-write');
   f.onload = () => {
     try {
       const h = f.contentDocument.documentElement.scrollHeight;

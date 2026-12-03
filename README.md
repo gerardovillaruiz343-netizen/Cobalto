@@ -10,10 +10,11 @@ Cobalto es una web para aprender a programar como si fuera un juego: un camino d
 
 ## Qué incluye
 
-- **4 cursos, 25 unidades, 123 lecciones y más de 540 ejercicios**, desde comentarios, variables y funciones hasta `()`, `{}`, `[]`, el DOM, clases y archivos.
+- **4 cursos, 26 unidades, 129 lecciones y más de 570 ejercicios**, desde comentarios, variables y funciones hasta `()`, `{}`, `[]`, el DOM, clases, archivos y APIs del navegador.
 - **8 tipos de ejercicio**: explicaciones con ejemplo ejecutable, opción múltiple, completar huecos, escribir la respuesta, ordenar líneas, unir parejas, retos de código con pruebas automáticas y **terminal de Python**.
 - **Código real**: Python corre en el navegador con Pyodide (en un worker, con protección contra bucles infinitos), JavaScript en un worker aislado y HTML/CSS con vista previa en vivo.
-- **Axo IA**, un tutor que explica temas, revisa tu código (Python, JavaScript, HTML y CSS), te explica los errores y da pistas en tres niveles. **No hace proyectos ni da soluciones completas**: si le pides «créame una web completa», te ayuda a construirla paso a paso.
+- **APIs del navegador** (unidad 8 de JavaScript): qué es una API, promesas con `async`/`await`, la [API del Portapapeles](https://developer.mozilla.org/es/docs/Web/API/Clipboard_API) para copiar y pegar, `localStorage` y la voz del navegador, con retos que se califican solos.
+- **Axo IA**, un tutor que explica temas, revisa tu código (Python, JavaScript, HTML y CSS), te explica los errores y da pistas en tres niveles. También platica: entiende «¿quién eres?», «¿cómo estás?», «¿me ayudas?», te pone preguntas rápidas, adivinanzas y datos curiosos, te dice cómo vas y qué sigue, y si no entendiste te lo explica más fácil. **No hace proyectos ni da soluciones completas**: si le pides «créame una web completa», te ayuda a construirla paso a paso.
 - **Voces**: Axo lee las lecciones en voz alta. Usa audios de ElevenLabs cuando existen y, si no, la voz del navegador. Su boca se mueve mientras habla.
 - **Axo en 3D**, dibujado con un motor WebGL propio (sin librerías): 7 caras, 7 accesorios, animaciones, parpadeo y te sigue con la mirada. Si el dispositivo no soporta 3D, aparece la versión 2D.
 - **Camino de niveles** con cofres, misiones al final de cada unidad, pruebas de unidad y opción de saltar unidades.
@@ -34,7 +35,7 @@ El progreso se guarda en el navegador y se puede descargar o cargar desde *Ajust
 
 ## Axo IA
 
-- **Básica** (por defecto): responde al instante y sin internet. Busca en más de 100 temas propios, en las lecciones y en la chuleta; analiza tu código para encontrar errores comunes (dos puntos o paréntesis que faltan, sangría, nombres mal escritos, etiquetas sin cerrar, propiedades de CSS que no existen…) y conoce el ejercicio que estás resolviendo para darte pistas sin revelar la respuesta.
+- **Básica** (por defecto): responde al instante y sin internet. Reconoce más de 45 intenciones de conversación, recuerda el tema del que hablaban («no entendí», «otro ejemplo», «¿y en Python?»), calcula operaciones y busca en más de 120 temas propios, en las lecciones y en la chuleta; analiza tu código para encontrar errores comunes (dos puntos o paréntesis que faltan, sangría, nombres mal escritos, etiquetas sin cerrar, propiedades de CSS que no existen…) y conoce el ejercicio que estás resolviendo para darte pistas sin revelar la respuesta.
 - **Avanzada** (beta, opcional en *Ajustes*): descarga una vez un modelo de IA pequeño (cerca de 1 GB) que corre en tu dispositivo con [WebLLM](https://github.com/mlc-ai/web-llm). Necesita WebGPU (Chrome o Edge recientes). Sigue las mismas reglas y recorta cualquier bloque de código largo.
 
 ## Voces de ElevenLabs para todos
@@ -68,6 +69,7 @@ js/chuleta.js        referencia rápida
 js/voz-texto.js      convierte lecciones y código en texto para leer en voz alta
 js/voz.js            voz del navegador, audios y ElevenLabs
 js/ia-saber.js       temas que conoce Axo IA
+js/ia-charla.js      conversación de Axo IA: intenciones, retos, adivinanzas y datos
 js/ia.js             Axo IA: búsqueda, análisis de código, pistas y chat
 js/app.js            camino, lecciones, misiones, tienda y perfil
 js/workers/          workers de Python, JavaScript y la IA avanzada

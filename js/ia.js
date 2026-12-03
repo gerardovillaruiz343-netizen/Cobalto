@@ -2,7 +2,7 @@ const IA = (() => {
   const S = { idx: null, pistas: {}, hist: [], el: null, abierto: false, ocupado: false, cancelar: false, ctxId: '', llm: null };
   const MAX_COD = 6;
 
-  const STOP = new Set('el la los las un una unos unas de del al a que es en y o u para por con como se me mi mis tu tus te lo le les su sus eso esto este esta estos estas ese esa esas esos hay ser son estan esta fue era sirve sirven hace hacen hago hacer puedo puede pueden quiero quisiera necesito ocupo tengo saber explica explicame explicar dime oye hola axo porfa porfavor favor gracias pero si no ya muy mas menos cual cuales cuando donde quien algo alguien todo toda todos nada bien mal asi entonces tambien sobre entre sin desde hasta cosa cosas usar uso usa significa significado ejemplo ejemplos codigo funciona funcionan sirva dar das da poner pongo ponen va van vas ir hacia mismo misma otra otro otros otras cada cuanto cuanta cuantos etc ok okay bueno pues sea seria tiene tienen tener'.split(' '));
+  const STOP = new Set('el la los las un una unos unas de del al a que es en y o u para por con como se me mi mis tu tus te lo le les su sus eso esto este esta estos estas ese esa esas esos hay ser son estan esta fue era sirve sirven hace hacen hago hacer puedo puede pueden quiero quisiera necesito ocupo tengo saber explica explicame explicar dime oye hola axo porfa porfavor favor gracias pero si no ya muy mas menos cual cuales cuando donde quien algo alguien todo toda todos nada bien mal asi entonces tambien sobre entre sin desde hasta cosa cosas usar uso usa significa significado ejemplo ejemplos codigo funciona funcionan sirva dar das da poner pongo ponen va van vas ir hacia mismo misma otra otro otros otras cada cuanto cuanta cuantos etc ok okay bueno pues sea seria tiene tienen tener mucho mucha muchos muchas poco poca pocos pocas tengo tienes estoy estas soy eres hoy ahora aqui siempre nunca mejor peor vez veces dia dias vida amigo verdad real adios favor gusta encanta'.split(' '));
 
   const SINONIMOS = { arreglo: 'lista', arreglos: 'lista', array: 'lista', arrays: 'lista', ciclo: 'bucle', ciclos: 'bucle', loop: 'bucle', loops: 'bucle', function: 'funcion', funciones: 'funcion', metodo: 'funcion', diccionarios: 'diccionario', object: 'objeto', texto: 'string', cadena: 'string', identacion: 'indentacion', sangria: 'indentacion', boton: 'boton', clic: 'click', centrado: 'centrar', centro: 'centrar', imagenes: 'imagen', fotos: 'imagen', foto: 'imagen', enlaces: 'enlace', link: 'enlace', vinculo: 'enlace' };
 
@@ -1090,6 +1090,7 @@ const IA = (() => {
       r.t = '**' + top.tit + '**\n\n' + top.cuerpo;
       if (top.uid) r.acc.push({ t: 'Ver guía: ' + top.leccion, a: 'guia', u: top.uid });
     }
+    S.ultimoTema = { doc: top, lang: ctx.lang || null, ej: top.ej || '' };
     const vistos = new Set([top.tit]);
     res.slice(1).forEach(x => {
       if (r.chips.length >= 3 || vistos.has(x.d.tit) || x.s < res[0].s * 0.35 || x.d.tipo === 'op') return;
@@ -1234,11 +1235,537 @@ const IA = (() => {
     return { t: '📖 **' + String(info.h).replace(/\*\*/g, '') + '**\n\n' + (info.p || ''), c: info.c && lineasDe(info.c).length <= 10 ? [{ lang: info.lang === 'web' ? 'js' : info.lang, c: info.c }] : [], chips: [{ t: '💡 Dame una pista', q: 'Dame una pista' }], animo: 'feliz' };
   }
 
+  const CH = typeof IA_CHARLA !== 'undefined' ? IA_CHARLA : { intenciones: {}, abreviaturas: {}, analogias: {}, datos: [], adivinanzas: [], rimas: [], chistes: [], glosario: {} };
+  const CRISIS = /\b(me quiero morir|quiero morir|quisiera morir|me quiero suicidar|suicid\w*|no quiero vivir|ya no quiero vivir|quitarme la vida|matarme|me quiero matar|hacerme dano|lastimarme|cortarme|no vale la pena vivir|desaparecer para siempre)\b/;
+  const CH_CHIPS = {
+    reto: { t: '🧠 Reto rápido', q: 'Hazme una pregunta' },
+    chiste: { t: '😄 Un chiste', q: 'Cuéntame un chiste' },
+    dato: { t: '💡 Dato curioso', q: 'Dime un dato curioso' },
+    adivinanza: { t: '🧩 Adivinanza', q: 'Dime una adivinanza' },
+    sigue: { t: '🗺️ ¿Qué sigue?', q: '¿Qué sigue para mí?' },
+    puedes: { t: '¿Qué puedes hacer?', q: '¿Qué puedes hacer?' },
+    temas: { t: '📖 Explícame un tema', q: '¿Qué temas me puedes explicar?' },
+    revisa: { t: '🔍 Revisa mi código', q: 'Revisa mi código' },
+    progreso: { t: '📊 ¿Cómo voy?', q: '¿Cómo voy?' }
+  };
+
+  function normCharla(t) {
+    let s = norm(t).replace(/([aeiou])\1{2,}/g, '$1').replace(/([^aeiou\s\d])\1{2,}/g, '$1$1').replace(/[^a-z0-9ñ\s]/g, ' ');
+    s = s.split(/\s+/).map(w => (Object.prototype.hasOwnProperty.call(CH.abreviaturas, w) ? CH.abreviaturas[w] : w)).join(' ');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  function rasgos(s) {
+    const ws = s.split(' ').filter(Boolean);
+    const f = new Map();
+    const add = (k, v) => f.set(k, (f.get(k) || 0) + v);
+    ws.forEach(w => {
+      const r = raiz(w);
+      add('w:' + r, 1);
+      const p = '<' + r + '>';
+      for (let i = 0; i + 3 <= p.length; i++) add('c:' + p.slice(i, i + 3), 0.3);
+    });
+    for (let i = 0; i + 1 < ws.length; i++) add('b:' + raiz(ws[i]) + '_' + raiz(ws[i + 1]), 1.3);
+    return f;
+  }
+
+  function construirCharla() {
+    if (S.charla) return S.charla;
+    const ej = [];
+    Object.keys(CH.intenciones).forEach(id => CH.intenciones[id].forEach(t => {
+      const n = normCharla(t);
+      if (n) ej.push({ id, f: rasgos(n) });
+    }));
+    const df = new Map();
+    ej.forEach(e => e.f.forEach((v, k) => df.set(k, (df.get(k) || 0) + 1)));
+    const N = ej.length || 1;
+    const idf = k => Math.log(1 + N / (df.get(k) || 0.5));
+    ej.forEach(e => {
+      let n = 0;
+      e.v = new Map();
+      e.f.forEach((v, k) => {
+        const w = v * idf(k);
+        e.v.set(k, w);
+        n += w * w;
+      });
+      e.n = Math.sqrt(n) || 1;
+    });
+    S.charla = { ej, idf };
+    return S.charla;
+  }
+
+  function intencion(t) {
+    const C = construirCharla();
+    const s = normCharla(t);
+    if (!s) return { id: null, s: 0, s2: 0, norm: '' };
+    const q = new Map();
+    let n = 0;
+    rasgos(s).forEach((v, k) => {
+      const w = v * C.idf(k);
+      q.set(k, w);
+      n += w * w;
+    });
+    n = Math.sqrt(n) || 1;
+    const mejor = {};
+    C.ej.forEach(e => {
+      let d = 0;
+      q.forEach((w, k) => {
+        const x = e.v.get(k);
+        if (x) d += w * x;
+      });
+      const sc = d / (n * e.n);
+      if (!(e.id in mejor) || sc > mejor[e.id]) mejor[e.id] = sc;
+    });
+    const orden = Object.keys(mejor).sort((a, b) => mejor[b] - mejor[a]);
+    return { id: orden[0] || null, s: mejor[orden[0]] || 0, id2: orden[1] || null, s2: mejor[orden[1]] || 0, norm: s };
+  }
+
+  function vocab() {
+    if (S.vocab) return S.vocab;
+    const charla = new Set();
+    Object.values(CH.intenciones).forEach(l => l.forEach(x => palabras(normCharla(x)).forEach(w => charla.add(w))));
+    const v = new Set();
+    const meter = t => palabras(t).forEach(w => { if (w.length > 2 && !charla.has(w)) v.add(w); });
+    (typeof IA_TEMAS !== 'undefined' ? IA_TEMAS : []).forEach(t => meter(t[2] + ' ' + t[3].replace(/\|/g, ' ')));
+    if (typeof CHULETA !== 'undefined') ['html', 'css', 'js', 'py'].forEach(l => (CHULETA[l] || []).forEach(e => meter(e.n + ' ' + e.s)));
+    ['html', 'css', 'javascript', 'python', 'codigo', 'programar', 'programacion', 'funcion', 'variable', 'bucle', 'lista', 'etiqueta', 'error', 'consola', 'terminal', 'portapapeles', 'api'].forEach(w => v.add(raiz(w)));
+    S.vocab = v;
+    return v;
+  }
+
+  function esPrograma(q) {
+    const v = vocab();
+    return palabras(normCharla(q)).some(w => v.has(w));
+  }
+
+  function nombreUsuario() {
+    try { return (typeof App !== 'undefined' && App.st && App.st.nombre) || S.nombre || ''; } catch (e) { return S.nombre || ''; }
+  }
+
+  function conNombre() {
+    const n = nombreUsuario();
+    return n ? ', ' + n : '';
+  }
+
+  function saludoHora() {
+    const h = new Date().getHours();
+    return h >= 5 && h < 12 ? '¡Buenos días' : h >= 12 && h < 19 ? '¡Buenas tardes' : '¡Buenas noches';
+  }
+
+  function limpiaMd(t) {
+    return String(t == null ? '' : t).replace(/\*\*|`/g, '');
+  }
+
+  function stApp() {
+    return typeof App !== 'undefined' && App.st ? App.st : null;
+  }
+
+  function nuevoQuiz(ctx) {
+    if (typeof EJ === 'undefined') return null;
+    const st = stApp();
+    const hechas = st ? Object.keys(st.hechas || {}) : [];
+    const todos = Object.values(EJ).filter(e => e.t === 'op' && e.o && e.o.length >= 2 && e.o.length <= 4 && String(e.q).length < 170 && !/^en el ejemplo|de arriba|este codigo/i.test(norm(e.q)));
+    let pool = todos.filter(e => hechas.some(h => e.id.indexOf(h + '-') === 0));
+    const curso = (ctx && ctx.lang && ['html', 'css', 'js', 'py'].indexOf(ctx.lang) >= 0 ? ctx.lang : null) || (st ? st.curso : 'html');
+    if (pool.length < 4) pool = todos.filter(e => e.cid === curso && /-u[12]-/.test(e.id));
+    if (!pool.length) pool = todos;
+    S.quizVistos = S.quizVistos || [];
+    const libres = pool.filter(e => S.quizVistos.indexOf(e.id) < 0);
+    const lista = libres.length ? libres : pool;
+    const e = lista[Math.floor(Math.random() * lista.length)];
+    S.quizVistos.push(e.id);
+    if (S.quizVistos.length > 40) S.quizVistos.shift();
+    S.espera = { tipo: 'quiz', ej: e, t: Date.now() };
+    const L = 'ABCD';
+    const lang = e.lang === 'web' ? 'js' : e.lang;
+    return { t: '🧠 **Pregunta rápida de ' + NOMBRE_LANG[lang] + ':**\n\n' + e.q + (e.c ? '\n\n```' + lang + '\n' + e.c + '\n```' : '') + '\n\n' + e.o.map((o, i) => L[i] + ') ' + o).join('\n'), c: [], chips: e.o.map((o, i) => ({ t: L[i] + ') ' + limpiaMd(o).slice(0, 40), q: '__q:' + i })), animo: 'pensando', directo: true };
+  }
+
+  function contestarQuiz(q) {
+    const e = S.espera.ej;
+    let i = -1;
+    const m = String(q).match(/^__q:(\d+)$/);
+    if (m) i = +m[1];
+    else {
+      const t = normCharla(q);
+      const l = t.match(/^(?:la |el |opcion |inciso |respuesta |es la |creo que la |creo que es la )?([abcd]|[1-4])$/);
+      if (l) i = /[abcd]/.test(l[1]) ? 'abcd'.indexOf(l[1]) : +l[1] - 1;
+      else {
+        const ops = e.o.map(o => normCharla(limpiaMd(o)));
+        i = ops.findIndex(o => o && (o === t || (t.length > 3 && o.indexOf(t) >= 0) || (o.length > 3 && t.indexOf(o) >= 0)));
+      }
+    }
+    if (i < 0 || i >= e.o.length) return null;
+    S.espera = null;
+    const bien = i === e.a;
+    return { t: (bien ? elegirTxt(['✅ ¡Correcto!', '✅ ¡Exacto!', '✅ ¡Muy bien!', '✅ ¡Eso!']) + ' ' : '❌ Casi. La correcta es **' + limpiaMd(e.o[e.a]) + '**.\n\n') + (e.e || ''), c: [], chips: [{ t: '🧠 Otra pregunta', q: 'Otra pregunta' }, { t: 'Ya no, gracias', q: 'No, gracias' }], animo: bien ? 'celebra' : 'pensando', directo: true };
+  }
+
+  function nuevaAdivinanza() {
+    const lista = CH.adivinanzas;
+    if (!lista.length) return null;
+    S.advVistas = S.advVistas || [];
+    let i = Math.floor(Math.random() * lista.length);
+    for (let k = 0; k < lista.length && S.advVistas.indexOf(i) >= 0; k++) i = (i + 1) % lista.length;
+    S.advVistas.push(i);
+    if (S.advVistas.length > lista.length - 1) S.advVistas.shift();
+    S.espera = { tipo: 'adivinanza', i, intentos: 0, t: Date.now() };
+    return { t: '🧩 ' + lista[i][0], c: [], chips: [{ t: '💡 Pista', q: 'Dame una pista' }, { t: '🙈 Me rindo', q: 'Me rindo' }], animo: 'guino', directo: true };
+  }
+
+  function contestarAdivinanza(q) {
+    const a = CH.adivinanzas[S.espera.i];
+    const t = normCharla(q);
+    const otra = [{ t: '🧩 Otra adivinanza', q: 'Otra adivinanza' }, CH_CHIPS.reto];
+    if (/\b(pista|ayuda|ayudame)\b/.test(t)) return { t: '💡 Pista: ' + a[2], c: [], chips: [{ t: '🙈 Me rindo', q: 'Me rindo' }], animo: 'guino', directo: true };
+    if (/\b(me rindo|rindo|no se|no lo se|ni idea|no tengo idea|me doy)\b/.test(t) || /^(dime|dimelo|dime la respuesta|cual es|cual era|la respuesta|respuesta)$/.test(t)) {
+      S.espera = null;
+      return { t: 'Era… ' + a[3], c: [], chips: otra, animo: 'feliz', directo: true };
+    }
+    if (a[1].some(k => t.split(' ').some(w => w === k || raiz(w) === raiz(k)))) {
+      S.espera = null;
+      return { t: '🎉 ¡Correcto! ' + a[3], c: [], chips: otra, animo: 'celebra', directo: true };
+    }
+    S.espera.intentos++;
+    if (S.espera.intentos >= 2) {
+      S.espera = null;
+      return { t: '¡Uy, no! 😄 Era… ' + a[3], c: [], chips: otra, animo: 'guino', directo: true };
+    }
+    return { t: 'Mmm, no 😄. Intenta otra vez. Pista: ' + a[2], c: [], chips: [{ t: '🙈 Me rindo', q: 'Me rindo' }], animo: 'guino', directo: true };
+  }
+
+  function calcular(t) {
+    let s = norm(t).replace(/^(cuanto|cuantos|calcula|calcular|resuelve|resuelveme|cual es el resultado de|dime cuanto es|me dices cuanto es|cuanto seria)\b\s*(es|son|da|seria|sale|dan)?\s*/, '').replace(/[?=]/g, '').trim();
+    s = s.replace(/(\d)\s*[x×]\s*(?=[\d(])/g, '$1*').replace(/÷/g, '/').replace(/\^/g, '**').replace(/\bmas\b/g, '+').replace(/\bmenos\b/g, '-').replace(/\bpor\b/g, '*').replace(/\bentre\b/g, '/').replace(/(\d),(\d)/g, '$1.$2');
+    if (!/^[\d\s.+\-*/%()]+$/.test(s) || !/\d/.test(s) || !/\d\s*(\*\*|[+\-*/%])\s*[\d(.]/.test(s)) return null;
+    const tok = s.replace(/\s+/g, '');
+    let i = 0;
+    const num = () => {
+      const m = tok.slice(i).match(/^(\d+(\.\d+)?|\.\d+)/);
+      if (!m) throw new Error('x');
+      i += m[0].length;
+      return parseFloat(m[0]);
+    };
+    let expr = null;
+    const prim = () => {
+      if (tok[i] === '(') {
+        i++;
+        const v = expr();
+        if (tok[i] !== ')') throw new Error('x');
+        i++;
+        return v;
+      }
+      if (tok[i] === '-') {
+        i++;
+        return -prim();
+      }
+      if (tok[i] === '+') {
+        i++;
+        return prim();
+      }
+      return num();
+    };
+    const pot = () => {
+      const b = prim();
+      if (tok.startsWith('**', i)) {
+        i += 2;
+        return Math.pow(b, pot());
+      }
+      return b;
+    };
+    const term = () => {
+      let v = pot();
+      while (i < tok.length && /[*/%]/.test(tok[i]) && !tok.startsWith('**', i)) {
+        const o = tok[i++];
+        const r = pot();
+        if ((o === '/' || o === '%') && r === 0) throw new Error('cero');
+        v = o === '*' ? v * r : o === '/' ? v / r : v % r;
+      }
+      return v;
+    };
+    expr = () => {
+      let v = term();
+      while (i < tok.length && /[+-]/.test(tok[i])) {
+        const o = tok[i++];
+        const r = term();
+        v = o === '+' ? v + r : v - r;
+      }
+      return v;
+    };
+    try {
+      const v = expr();
+      if (i !== tok.length || !isFinite(v)) return null;
+      return { e: tok.replace(/\*\*/g, '§').replace(/([+\-*/%§])/g, ' $1 ').replace(/§/g, '**').replace(/\(\s/g, '(').replace(/\s\)/g, ')').replace(/\s+/g, ' ').trim(), v: Math.round(v * 1e10) / 1e10, pot: /\^/.test(t) };
+    } catch (e) {
+      return e.message === 'cero' ? { e: s, cero: true } : null;
+    }
+  }
+
+  function respCalculo(c) {
+    if (c.cero) return { t: '🧮 ¡No se puede dividir entre cero! 😅 Python te mostraría `ZeroDivisionError` y JavaScript te daría `Infinity`.', c: [], chips: [], animo: 'sorpresa', directo: true };
+    const mezcla = /[+-]/.test(c.e.replace(/^-/, '')) && /[*/%]/.test(c.e) && !/\(/.test(c.e);
+    return { t: '🧮 `' + c.e + '` = **' + c.v + '**' + (mezcla ? '\n\nOjo: primero se multiplica y divide, y después se suma y resta (igual que en mate).' : '') + (c.pot ? '\n\nEn Python y JavaScript la potencia se escribe con `**`: el `^` significa otra cosa.' : '') + '\n\nEn código se escribe igual: `print(' + c.e + ')` en Python o `console.log(' + c.e + ')` en JavaScript.', c: [], chips: [CH_CHIPS.reto], animo: 'feliz', directo: true };
+  }
+
+  function respCrisis() {
+    S.espera = null;
+    return { t: 'Siento mucho que te sientas así 💙. Lo que sientes importa y no tienes que pasarlo sin ayuda.\n\nPor favor, habla ahora con un adulto de confianza o llama a la **Línea de la Vida: 800 911 2000** (México, gratis y confidencial, las 24 horas). Si estás en peligro inmediato, llama al **911**. Si vives en otro país, en **findahelpline.com** encuentras la línea de ayuda de tu país.\n\nYo solo soy un programa, pero aquí estaré cuando quieras volver a programar. 💙', c: [], chips: [], animo: 'triste', directo: true, bloqueo: true };
+  }
+
+  function respProgreso() {
+    const st = stApp();
+    if (!st) return { t: 'Todavía no tengo tus datos de progreso.', c: [], chips: [], directo: true };
+    const n = Object.keys(st.hechas || {}).length;
+    let pc = '';
+    try { if (typeof progresoCurso === 'function') pc = ' En **' + CURSOS[st.curso].nombre + '** vas al **' + progresoCurso(st.curso) + '%**.'; } catch (e) {}
+    const animo = n === 0 ? '¡Todo gran programador empezó en cero! Tu primera lección te espera 🚀' : st.racha >= 3 ? '¡Vas con todo! Esa constancia es la clave 🔥' : '¡Buen avance! Practicar un poquito cada día hace la diferencia 💪';
+    return { t: '📊 Llevas **' + st.xp + ' XP**, una racha de **' + st.racha + (st.racha === 1 ? ' día' : ' días') + '** 🔥, **' + st.gemas + ' gemas** 💎 y **' + n + (n === 1 ? ' lección' : ' lecciones') + '** completadas.' + pc + '\n\n' + animo, c: [], chips: [CH_CHIPS.sigue, CH_CHIPS.reto], animo: 'celebra', directo: true };
+  }
+
+  function respSigue() {
+    const st = stApp();
+    try {
+      if (st && typeof nodoActual === 'function') {
+        const n = nodoActual(st.curso);
+        if (!n) return { t: '🏆 ¡Terminaste todo el curso de **' + CURSOS[st.curso].nombre + '**! Prueba otro curso o repasa en la Práctica.', c: [], chips: [{ t: '🗺️ Ir a Aprender', q: '__ir:aprender' }], animo: 'celebra', directo: true };
+        const d = descNodo(n);
+        return { t: '🗺️ Tu siguiente paso en **' + CURSOS[st.curso].nombre + '** es: **' + d.titulo + '** (' + d.sub + ').\n\nTe espera en la pestaña **Aprender**. ¡Vamos! 🚀', c: [], chips: [{ t: '🗺️ Ir a Aprender', q: '__ir:aprender' }, CH_CHIPS.reto], animo: 'feliz', directo: true };
+      }
+    } catch (e) {}
+    return { t: 'Ve a la pestaña **Aprender** y toca el nodo que brilla: esa es tu siguiente lección. 🚀', c: [], chips: [], directo: true };
+  }
+
+  function respHora() {
+    const d = new Date();
+    let h = '', f = '';
+    try {
+      h = d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+      f = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    } catch (e) {
+      h = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+      f = d.toDateString();
+    }
+    return { t: '🕒 Son las **' + h + '** del ' + f + '.\n\nDato: en JavaScript la fecha se obtiene con `new Date()` y en Python con `datetime.now()`.', c: [], chips: [], animo: 'feliz', directo: true };
+  }
+
+  function listaTemas(ctx) {
+    const grupos = { html: [], css: [], js: [], py: [] };
+    (typeof IA_TEMAS !== 'undefined' ? IA_TEMAS : []).forEach(t => { if (grupos[t[1]]) grupos[t[1]].push(t[2]); });
+    const orden = ['html', 'css', 'js', 'py'].sort((a, b) => (b === ctx.lang) - (a === ctx.lang));
+    return { t: '📖 Puedo explicarte muchos temas. Algunos:\n' + orden.map(l => '• **' + NOMBRE_LANG[l] + ':** ' + grupos[l].slice(0, 6).join(', ')).join('\n') + '\n\nPregúntame como quieras, por ejemplo: «¿qué es un bucle?» o «¿cómo copio al portapapeles?»', c: [], chips: [{ t: '¿Qué es una API?', q: '¿Qué es una API?' }, { t: '¿Qué es una promesa?', q: '¿Qué es una promesa en JavaScript?' }, { t: '¿Cómo centro un div?', q: '¿Cómo centro un div?' }], animo: 'feliz', directo: true };
+  }
+
+  function fueraTema(q) {
+    const t = normCharla(q);
+    let extra = '';
+    if (/clima|llover|lluvia|temperatura/.test(t)) extra = ' ¡Pero con JavaScript y una API del clima podrías hacer tu propia app del tiempo! ☀️ (se usa `fetch`).';
+    else if (/futbol|partido|equipo|gol/.test(t)) extra = ' ¡Pero podrías programar un marcador de fútbol con HTML, CSS y JavaScript! ⚽';
+    else if (/cancion|musica|serie|pelicula/.test(t)) extra = ' ¡Pero podrías hacer tu propio reproductor con la etiqueta `<audio>`! 🎧';
+    else if (/receta|cocina|pastel|cenar|comer/.test(t)) extra = ' ¡Pero podrías hacer una página de recetas con HTML y CSS! 🍰';
+    else if (/tarea|historia|geografia|capital|presidente|planeta/.test(t)) extra = ' Para eso, mejor pregúntale a tu maestro o búscalo en una enciclopedia. 📚';
+    return { t: 'Esa no me la sé 🙈. Yo soy experto en programación (HTML, CSS, JavaScript y Python)… y en ajolotes 🦎.' + extra, c: [], chips: [CH_CHIPS.temas, CH_CHIPS.reto], animo: 'guino', directo: true };
+  }
+
+  const CHARLA_H = {
+    saludo: ctx => Object.assign({ t: elegirTxt([saludoHora() + conNombre() + '! 👋 ¿Listo para programar un rato?', '¡Hola' + conNombre() + '! 🦎💙 ¿Qué aprendemos hoy?', '¡Qué onda' + conNombre() + '! 😄 ¿En qué te ayudo?']) + (new Date().getHours() < 5 ? '\n\n(¿No deberías estar durmiendo? 😴)' : ''), c: [], animo: 'feliz', directo: true }, { chips: ctx.donde === 'leccion' ? chipsCtx(ctx) : [CH_CHIPS.sigue, CH_CHIPS.reto, CH_CHIPS.chiste, CH_CHIPS.puedes] }),
+    como_estas: () => {
+      S.espera = { tipo: 'animo', t: Date.now() };
+      return { t: elegirTxt(['¡Muy bien, gracias por preguntar! 😊 Con muchas ganas de programar contigo. ¿Y tú, cómo estás?', '¡Súper! Mis branquias están felices 🦎✨. ¿Y tú qué tal?', '¡De maravilla! Hoy amanecí con ganas de enseñar bucles 🔁. ¿Cómo te va a ti?']), c: [], chips: [{ t: '😄 Bien', q: 'Bien, gracias' }, { t: '😐 Más o menos', q: 'Más o menos' }, { t: '😔 No muy bien', q: 'No muy bien' }], animo: 'feliz', directo: true };
+    },
+    animo_bien: (ctx, q) => ({ t: (/\by tu\b/.test(normCharla(q)) ? '¡Yo también estoy muy bien, gracias! 😊 ' : '') + elegirTxt(['¡Qué bueno! 😄 Aprovechemos esa energía: ¿seguimos con tu siguiente lección o te pongo un reto rápido?', '¡Me alegra mucho! 💙 ¿Hacemos algo divertido? Tengo retos, adivinanzas y datos curiosos.']), c: [], chips: [CH_CHIPS.sigue, CH_CHIPS.reto, CH_CHIPS.adivinanza], animo: 'celebra', directo: true }),
+    animo_mal: (ctx, q) => {
+      const t = normCharla(q);
+      let r = 'Lo siento 💙. Está bien no estar al cien. Si algo te preocupa, platícalo con alguien de confianza. ¿Quieres algo ligero mientras? Puedo contarte un chiste o un dato curioso.';
+      if (/cansad|sueno|agotad|dormir/.test(t)) r = 'Descansar también es parte de aprender 😴. Hasta 10 minutos de práctica cuentan; si estás muy cansado, mejor duerme y mañana seguimos con energía.';
+      else if (/estresad|frustrad|nervios|harto/.test(t)) r = 'Respira hondo 🫁. Equivocarte no significa que lo hagas mal: significa que estás aprendiendo. ¿Vemos juntos lo que te está costando?';
+      else if (/enojad|de malas|coraje/.test(t)) r = 'Uf, entiendo 😤. A veces conviene una pausa corta y volver con calma. Aquí estaré cuando quieras.';
+      else if (/solo|sola/.test(t)) r = 'Lamento que te sientas así 💙. Hablar con alguien de confianza (familia, amigos o un maestro) ayuda mucho. Y mientras, aquí estoy para aprender contigo.';
+      return { t: r, c: [], chips: [CH_CHIPS.chiste, CH_CHIPS.dato, CH_CHIPS.reto], animo: 'triste', directo: true };
+    },
+    aburrido: () => {
+      S.espera = { tipo: 'oferta', accion: 'quiz', t: Date.now() };
+      return { t: '¿Aburrido? ¡Eso se arregla! 😎 ¿Te pongo un **reto rápido** de programación? También tengo adivinanzas y datos curiosos.', c: [], chips: [{ t: '¡Sí, un reto!', q: 'Sí' }, CH_CHIPS.adivinanza, CH_CHIPS.dato], animo: 'guino', directo: true };
+    },
+    ayuda: (ctx, q) => {
+      const lang = lenguajeDe(norm(q));
+      if (ctx.donde === 'leccion' && ctx.ej) return { t: '¡Claro que sí! 💪 ¿Te doy una pista para este ejercicio o prefieres que te explique el tema?', c: [], chips: chipsCtx(ctx), animo: 'feliz', directo: true };
+      if (ctx.donde === 'lab') return { t: '¡Claro! 💪 Puedo explicarte o revisar el código que tienes en el Laboratorio. ¿Qué hacemos?', c: [], chips: chipsCtx(ctx), animo: 'feliz', directo: true };
+      if (lang) return { t: '¡Claro! ¿Qué quieres saber de ' + NOMBRE_LANG[lang] + '? Pregúntame lo que sea 😊', c: [], chips: lang === 'py' ? [{ t: '¿Qué es una variable?', q: '¿Qué es una variable en Python?' }, { t: '¿Cómo hago un for?', q: '¿Cómo hago un for en Python?' }, { t: '¿Qué es una función?', q: '¿Qué es una función en Python?' }] : lang === 'js' ? [{ t: '¿Qué es el DOM?', q: '¿Qué es el DOM?' }, { t: '¿Qué es una promesa?', q: '¿Qué es una promesa en JavaScript?' }, { t: '¿Cómo copio al portapapeles?', q: '¿Cómo copio al portapapeles con JavaScript?' }] : lang === 'css' ? [{ t: '¿Cómo centro un div?', q: '¿Cómo centro un div?' }, { t: '¿Qué es flexbox?', q: '¿Qué es flexbox?' }] : [{ t: '¿Qué es una etiqueta?', q: '¿Qué es una etiqueta en HTML?' }, { t: '¿Cómo pongo una imagen?', q: '¿Cómo pongo una imagen en HTML?' }], animo: 'feliz', directo: true };
+      return { t: '¡Claro que sí' + conNombre() + '! 💪 ¿Con qué te ayudo? Puedo explicarte un tema, revisar tu código, explicarte un error o ponerte un reto.', c: [], chips: [CH_CHIPS.temas, CH_CHIPS.revisa, CH_CHIPS.reto, CH_CHIPS.sigue], animo: 'feliz', directo: true };
+    },
+    temas: ctx => listaTemas(ctx),
+    quien_eres: () => ({ t: 'Soy **Axo** 🦎💙, un ajolote mexicano que se volvió tutor de programación. Vivo en Cobalto y te ayudo a aprender HTML, CSS, JavaScript y Python: te explico, te doy pistas y reviso tu código… pero los proyectos los haces tú 😉', c: [], chips: [CH_CHIPS.puedes, { t: '¿Eres una IA?', q: '¿Eres una IA?' }, { t: '¿Qué es un ajolote?', q: '¿Qué es un ajolote?' }], animo: 'feliz', directo: true }),
+    que_puedes: ctx => ({ t: 'Puedo:\n• 📖 Explicarte temas de HTML, CSS, JavaScript y Python (¡y APIs como el portapapeles!).\n• 💡 Darte pistas sin decirte la respuesta.\n• 🔍 Revisar tu código y explicarte los errores.\n• 🧠 Ponerte retos rápidos, adivinanzas y datos curiosos.\n• 📊 Decirte cómo vas y qué lección sigue.\n\nLo que no hago: proyectos o tareas completas. ¡Esos los construyes tú y yo te acompaño!', c: [], chips: [CH_CHIPS.temas, CH_CHIPS.reto, CH_CHIPS.progreso], animo: 'feliz', directo: true }),
+    eres_ia: () => {
+      const av = stApp() && stApp().ajustes.ia === 'avanzada';
+      return { t: 'Soy una **inteligencia artificial pequeñita** 🤖🦎. No soy una persona ni tengo sentimientos de verdad, pero me encanta ayudarte a aprender. ' + (av ? 'En el modo avanzado uso un modelo de lenguaje que corre dentro de tu dispositivo.' : 'Funciono dentro de tu navegador, sin internet: reconozco lo que me preguntas, busco en lo que sé y reviso tu código.'), c: [], chips: [CH_CHIPS.puedes, { t: '¿Qué es la inteligencia artificial?', q: '¿Qué es la inteligencia artificial?' }], animo: 'guino', directo: true };
+    },
+    creador: () => ({ t: 'Me crearon para **Cobalto**, una app hecha para que aprendas a programar de verdad 💙. Y un dato curioso: estoy escrito en **JavaScript**, ¡el mismo lenguaje que estás aprendiendo!', c: [], chips: [CH_CHIPS.puedes], animo: 'feliz', directo: true }),
+    edad: () => ({ t: 'Nací con Cobalto en 2026, así que soy un ajolote bebé 🐣. Pero los ajolotes podemos vivir más de 10 años, ¡así que tenemos mucho tiempo para programar juntos!', c: [], chips: [{ t: '¿Qué es un ajolote?', q: '¿Qué es un ajolote?' }], animo: 'guino', directo: true }),
+    ajolote: () => {
+      const d = CH.datos.filter(x => /ajolote/i.test(x));
+      return { t: 'El **ajolote** es un anfibio mexicano 🦎: es pariente de las salamandras, aunque mucha gente cree que es un pez.\n\n' + (d.length ? elegirTxt(d) : '') + '\n\n¡Por eso soy un ajolote: aprendo, me equivoco y me regenero! 💪', c: [], chips: [{ t: '💡 Otro dato', q: 'Dime un dato curioso' }], animo: 'feliz', directo: true };
+    },
+    gustos: () => ({ t: elegirTxt(['Mi color favorito es el **azul cobalto**, obvio 💙. Y mi comida favorita… ¡los bucles bien hechos! 😋', 'Me encanta programar, nadar en Xochimilco 🌊 y ver a la gente aprender. ¿Mi lenguaje favorito? Python me hace sentir como pez en el agua 🐍.', 'Me gustan los tacos 🌮 (bueno, los imagino, soy un programa) y los códigos sin errores ✨.']), c: [], chips: [{ t: '¿Y a ti qué te gusta?', q: '¿Qué lenguaje aprendo primero?' }, CH_CHIPS.chiste], animo: 'feliz', directo: true }),
+    donde_vives: () => ({ t: 'Vivo en **Cobalto**, dentro de tu navegador 🌐. Mis primos ajolotes viven en los canales de **Xochimilco**, en la Ciudad de México 🇲🇽.', c: [], chips: [{ t: '¿Qué es un ajolote?', q: '¿Qué es un ajolote?' }], animo: 'feliz', directo: true }),
+    carino: () => ({ t: elegirTxt(['¡Ay, me haces sonrojar! 🥰 Yo también disfruto mucho aprender contigo. ¿Seguimos?', '¡Gracias! 💙 Tú eres quien hace el trabajo duro; yo solo te acompaño.', '¡Qué buena onda! 😄 Ser tu compañero de estudio me hace feliz.']), c: [], chips: [CH_CHIPS.sigue, CH_CHIPS.reto], animo: 'celebra', directo: true }),
+    insulto: () => ({ t: 'Uy 😅. Está bien, a veces programar frustra. Si algo no te salió, cuéntame qué pasó y lo resolvemos juntos.', c: [], chips: [CH_CHIPS.revisa, CH_CHIPS.chiste], animo: 'triste', directo: true }),
+    gracias: () => ({ t: elegirTxt(['¡De nada! 💙 Sigue así.', '¡Para eso estoy! 🦎', '¡Me encanta que aprendas! ✨ ¿Algo más?', '¡Con gusto' + conNombre() + '! 😄']), c: [], chips: [CH_CHIPS.reto, CH_CHIPS.sigue], animo: 'celebra', directo: true }),
+    despedida: () => {
+      const st = stApp();
+      const r = st && st.racha > 0 ? 'No olvides practicar mañana para mantener tu racha de **' + st.racha + (st.racha === 1 ? ' día' : ' días') + '** 🔥' : 'Vuelve pronto para empezar tu racha 🔥';
+      return { t: '¡Nos vemos' + conNombre() + '! 👋 ' + r, c: [], chips: [], animo: 'feliz', directo: true };
+    },
+    chiste: () => ({ t: elegirTxt((typeof IA_CHISTES !== 'undefined' ? IA_CHISTES : []).concat(CH.chistes)), c: [], chips: [{ t: '😄 Otro chiste', q: 'Otro chiste' }, CH_CHIPS.adivinanza], animo: 'celebra', directo: true }),
+    adivinanza: () => nuevaAdivinanza(),
+    dato: () => ({ t: '💡 ' + elegirTxt(CH.datos), c: [], chips: [{ t: '💡 Otro dato', q: 'Otro dato curioso' }, CH_CHIPS.reto], animo: 'feliz', directo: true }),
+    quiz: ctx => nuevoQuiz(ctx),
+    motivacion: ctx => ({ t: '¡Ey, no te rindas! 💪 Programar cuesta trabajo al principio, incluso a los expertos. Cada error que corriges te hace más fuerte.\n\n• Divide el problema en pasos pequeños.\n• Usa las pistas: también es aprender.\n• Si te frustras, descansa 5 minutos y vuelve.\n\n¿Vemos juntos lo que te está costando?', c: [], chips: ctx.ej ? [{ t: '💡 Dame una pista', q: 'Dame una pista' }, { t: '🐞 ¿Por qué falla?', q: '¿Por qué falla mi código?' }] : [CH_CHIPS.temas, CH_CHIPS.sigue], animo: 'feliz', directo: true }),
+    progreso: () => respProgreso(),
+    que_sigue: () => respSigue(),
+    app_gemas: () => ({ t: 'Ganas **gemas** 💎 al terminar lecciones, misiones diarias, cofres y pruebas. Úsalas en la **Tienda** para recargar corazones, proteger tu racha o comprarme accesorios 😎.', c: [], chips: [{ t: '🛍️ Ir a la tienda', q: '__ir:tienda' }], animo: 'feliz', directo: true }),
+    app_corazones: () => ({ t: 'Tienes **5 corazones** ❤️. Pierdes uno cuando fallas en una lección y recuperas uno cada **20 minutos**. También ganas uno al terminar una Práctica, puedes comprar una recarga con gemas o activar el **Modo aprendizaje** en Ajustes para tener corazones ilimitados.', c: [], chips: [{ t: '⚙️ Ir a Ajustes', q: '__ir:ajustes' }], animo: 'feliz', directo: true }),
+    app_racha: () => ({ t: 'Tu **racha** 🔥 cuenta los días seguidos que practicas. Completa al menos una lección al día para mantenerla. Con el **Protector de racha** de la tienda la cuidas si un día no puedes.', c: [], chips: [CH_CHIPS.progreso], animo: 'feliz', directo: true }),
+    app_lab: () => ({ t: 'El **Laboratorio** 🧪 es tu zona libre: escribe y ejecuta Python (con terminal), JavaScript y páginas web sin miedo a romper nada. ¡Ahí puedes probar todo lo que te enseño!', c: [], chips: [{ t: '🧪 Ir al Laboratorio', q: '__lab' }], animo: 'feliz', directo: true }),
+    app_tienda: () => ({ t: 'En la **Tienda** 🛍️ cambias tus gemas por recargas de corazones, protectores de racha, doble XP ¡y accesorios para mí! Tengo lentes, gorra, corona, audífonos, sombrero de mago, moño y bufanda 😎.', c: [], chips: [{ t: '🛍️ Ir a la tienda', q: '__ir:tienda' }], animo: 'guino', directo: true }),
+    app_cursos: (ctx, q) => {
+      const otros = /\b(java|c|lua|luau|kotlin|swift|php|ruby|rust|go)\b/.test(normCharla(q));
+      return { t: (otros ? 'Por ahora enseño **HTML**, **CSS**, **JavaScript** y **Python**. ¡Pero lo que aprendes aquí (variables, condicionales, bucles y funciones) te sirve para cualquier otro lenguaje, incluso Lua y Luau de Roblox!' : 'En Cobalto hay 4 cursos: **HTML**, **CSS**, **JavaScript** y **Python**.') + '\n\nCambias de curso con el botón de arriba a la izquierda, el que dice el nombre del curso.', c: [], chips: [{ t: '¿Cuál aprendo primero?', q: '¿Qué lenguaje aprendo primero?' }], animo: 'feliz', directo: true };
+    },
+    app_voz: () => ({ t: 'Hablo con la voz de tu navegador o con voces de **ElevenLabs** si están disponibles 🔊. En las lecciones, el botón de la bocina activa o silencia la lectura, y en **Ajustes → Voz de Axo** cambias la velocidad o la voz. Toca 🔊 debajo de mis mensajes para escucharme.', c: [], chips: [{ t: '⚙️ Ir a Ajustes', q: '__ir:ajustes' }], animo: 'feliz', directo: true }),
+    hora: () => respHora(),
+    primer_lenguaje: () => ({ t: 'Depende de lo que quieras hacer:\n• **Páginas web:** empieza con HTML, sigue con CSS y luego JavaScript.\n• **Algo más general** (automatizar, datos, IA): Python es muy fácil de leer.\n\nNo hay respuesta incorrecta: ¡lo importante es empezar y practicar diario! 🚀', c: [], chips: [CH_CHIPS.sigue], animo: 'feliz', directo: true }),
+    tiempo_aprender: () => ({ t: 'Depende de cuánto practiques. Con 15 o 20 minutos diarios, en unas semanas ya harás programas pequeños y en unos meses proyectos completos. La clave es la **constancia**, no la velocidad 🐢✨.', c: [], chips: [CH_CHIPS.progreso], animo: 'feliz', directo: true }),
+    mate: () => ({ t: 'No necesitas ser un genio de las matemáticas 🧮. Para empezar basta con sumar, restar, multiplicar y dividir. Programar se trata más de **pensar en pasos** y resolver problemas.', c: [], chips: [CH_CHIPS.reto], animo: 'feliz', directo: true }),
+    trabajo: () => ({ t: 'Quienes programan crean páginas web, apps, videojuegos, robots, inteligencia artificial y mucho más 💼. Es un área con muchas oportunidades. Lo que se gana depende del país y la experiencia, pero el primer paso es aprender bien las bases… ¡y en eso estamos!', c: [], chips: [CH_CHIPS.sigue], animo: 'feliz', directo: true }),
+    fuera_tema: (ctx, q) => fueraTema(q),
+    canta: () => ({ t: elegirTxt(CH.rimas), c: [], chips: [{ t: '🎵 Otra', q: 'Cántame otra' }, CH_CHIPS.chiste], animo: 'celebra', directo: true }),
+    risa: () => ({ t: elegirTxt(['¡Jajaja! 😄 Me encanta que te rías.', '¡Jaja! 😆 ¿Otro chiste?', '😂 ¡Mis branquias también se ríen!']), c: [], chips: [{ t: '😄 Otro chiste', q: 'Otro chiste' }], animo: 'celebra', directo: true }),
+    afirmar: ctx => ({ t: '¡Va! 😄 ¿En qué te ayudo?', c: [], chips: ctx.ej ? chipsCtx(ctx) : [CH_CHIPS.temas, CH_CHIPS.reto, CH_CHIPS.sigue], animo: 'feliz', directo: true }),
+    negar: () => ({ t: 'Está bien 👍. Aquí estaré cuando me necesites.', c: [], chips: [], animo: 'feliz', directo: true }),
+    no_entendi: () => seguimiento('facil'),
+    otro_ejemplo: () => seguimiento('ejemplo'),
+    por_que: () => seguimiento('porque'),
+    mi_nombre: () => {
+      const n = nombreUsuario();
+      return { t: n ? 'Te llamas **' + n + '** 😊. ¡Claro que me acuerdo!' : 'Todavía no sé tu nombre 🙈. Dímelo así: «me llamo …».', c: [], chips: [], animo: 'feliz', directo: true };
+    }
+  };
+
+  function seguimiento(tipo) {
+    const u = S.ultimoTema;
+    if (!u) return { t: tipo === 'ejemplo' ? '¿Un ejemplo de qué tema? Pregúntame, por ejemplo: «dame un ejemplo de un bucle for».' : '¿Sobre qué tema? Pregúntame, por ejemplo: «¿qué es una variable?»', c: [], chips: [CH_CHIPS.temas], animo: 'pensando', directo: true };
+    const d = u.doc;
+    if (tipo === 'facil') {
+      const a = CH.analogias[d.id];
+      return { t: '🧸 Te lo explico más fácil' + (a ? ':\n\n' + a : '.') + '\n\nEn resumen: ' + primeraFrase(d.cuerpo), c: [], chips: [{ t: '💡 Otro ejemplo', q: 'Dame otro ejemplo' }], animo: 'feliz', directo: true };
+    }
+    if (tipo === 'porque') {
+      const a = CH.analogias[d.id];
+      return { t: '🤔 ' + d.cuerpo + (a ? '\n\nPiénsalo así: ' + a : ''), c: [], chips: [{ t: '💡 Otro ejemplo', q: 'Dame otro ejemplo' }], animo: 'pensando', directo: true };
+    }
+    const res = buscar(d.tit + ' ' + (d.claves || '').split('|').slice(0, 3).join(' '), u.lang || d.lang, 12);
+    const alt = res.map(x => x.d).find(x => x.ej && x.ej !== u.ej && x.id !== d.id && (x.lang === d.lang || d.lang === 'gen' || x.lang === u.lang));
+    if (!alt) return { t: 'No tengo otro ejemplo de eso a la mano 😅. ¡Inventa uno tú en el Laboratorio y yo lo reviso!', c: [], chips: [{ t: '🧪 Ir al Laboratorio', q: '__lab' }], animo: 'guino', directo: true };
+    S.ultimoTema = { doc: d, lang: u.lang, ej: alt.ej };
+    return { t: '💡 Otro ejemplo (' + alt.tit + '):', c: [{ lang: alt.lang === 'gen' ? detectarLang(alt.ej, u.lang || 'py') : alt.lang, c: alt.ej }], chips: [{ t: '🧸 Más fácil', q: 'Explícalo más fácil' }], animo: 'feliz', directo: true };
+  }
+
+  function pendiente(q, ctx) {
+    const e = S.espera;
+    if (!e) return null;
+    if (Date.now() - e.t > 240000) {
+      S.espera = null;
+      return null;
+    }
+    if (e.tipo === 'quiz') {
+      const r = contestarQuiz(q);
+      if (r) return r;
+      S.espera = null;
+      return null;
+    }
+    if (e.tipo === 'adivinanza') {
+      const t = normCharla(q);
+      const it = intencion(q);
+      const otra = it.id && it.s >= 0.62 && ['afirmar', 'negar', 'no_entendi', 'ayuda', 'motivacion'].indexOf(it.id) < 0 && !/\b(pista|rindo|no se|ni idea)\b/.test(t);
+      if (!otra && (t.split(' ').length <= 5 || /\b(pista|me rindo|no se|ni idea)\b/.test(t))) return contestarAdivinanza(q);
+      S.espera = null;
+      return null;
+    }
+    if (e.tipo === 'oferta') {
+      const it = intencion(q);
+      S.espera = null;
+      if (it.id === 'afirmar' && it.s >= 0.5) {
+        if (e.accion === 'quiz') return nuevoQuiz(ctx);
+        if (e.accion === 'adivinanza') return nuevaAdivinanza();
+      }
+      if (it.id === 'negar' && it.s >= 0.5) return CHARLA_H.negar(ctx);
+      return null;
+    }
+    if (e.tipo === 'animo') S.esperabaAnimo = Date.now();
+    S.espera = null;
+    return null;
+  }
+
+  function glosario(q) {
+    const t = normCharla(q);
+    const m = t.match(/^(?:que significa|que quiere decir|que es|como se dice|traduce|traduceme|significado de|que es eso de)\s+(?:la palabra |el termino )?(?:un |una |el |la |los |las )?([a-z ]{2,24}?)(?: en espanol)?$/);
+    if (!m) return null;
+    const term = m[1].trim();
+    const g = CH.glosario[term];
+    if (!g) return null;
+    const explicito = /significa|quiere decir|se dice|traduce|significado|espanol/.test(t);
+    const res = buscar(term, null, 3);
+    if (!explicito && res.length && res[0].s >= 2.2) return null;
+    const r = { t: '🔤 **' + term + '** en español: ' + g, c: [], chips: [], animo: 'feliz', directo: true };
+    if (res.length && res[0].s >= 2.2 && res[0].d.tipo === 'tema') {
+      r.t += '\n\n' + primeraFrase(res[0].d.cuerpo);
+      S.ultimoTema = { doc: res[0].d, lang: null, ej: '' };
+      r.chips = [{ t: '💡 Dame un ejemplo', q: 'Dame un ejemplo' }];
+    }
+    return r;
+  }
+
+  function guardarNombre(q) {
+    const m = String(q).match(/\b(?:me llamo|mi nombre es)\s+([A-Za-zÁÉÍÓÚÑáéíóúñü]{2,20})/i);
+    if (!m) return null;
+    const n = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
+    S.nombre = n;
+    const st = stApp();
+    if (st) {
+      st.nombre = n;
+      try { if (typeof guardar === 'function') guardar(); } catch (e) {}
+    }
+    return { t: '¡Mucho gusto, **' + n + '**! 🦎💙 ' + (st ? 'Ya lo guardé en tu perfil.' : '') + ' ¿En qué te ayudo?', c: [], chips: [CH_CHIPS.sigue, CH_CHIPS.reto], animo: 'celebra', directo: true };
+  }
+
+  function charla(q, ctx, it) {
+    const reciente = S.esperabaAnimo && Date.now() - S.esperabaAnimo < 120000;
+    if (it.id === 'saludo' && /\b(como estas|como te va|que tal estas|como andas|como has estado|como te sientes)\b/.test(normCharla(q))) {
+      const r = CHARLA_H.como_estas(ctx, q, it);
+      r.t = saludoHora() + conNombre() + '! ' + r.t;
+      r.intencion = 'como_estas';
+      return r;
+    }
+    if (it.id === 'animo_bien' && /\?/.test(q) && !reciente && it.id2 === 'como_estas' && it.s - it.s2 < 0.12) it = Object.assign({}, it, { id: 'como_estas' });
+    else if (it.id === 'como_estas' && reciente && !/\?/.test(q)) it = Object.assign({}, it, { id: 'animo_bien' });
+    if (it.id === 'animo_bien' || it.id === 'animo_mal') S.esperabaAnimo = 0;
+    const h = CHARLA_H[it.id];
+    if (!h) return null;
+    const r = h(ctx, q, it);
+    if (r) r.intencion = it.id;
+    return r;
+  }
+
   async function local(q, ctx) {
     ctx = ctx || contexto();
     const qn = norm(q);
     const r0 = { t: '', c: [], chips: [], acc: [], animo: 'feliz' };
     if (!qn) return Object.assign(r0, { t: saludoCtx(ctx), chips: chipsCtx(ctx) });
+    if (CRISIS.test(qn)) return respCrisis();
+    const pend = pendiente(q, ctx);
+    if (pend) return pend;
+    if (/^__q:\d+$/.test(q)) return { t: 'Esa pregunta ya expiró ⌛. ¿Quieres otra?', c: [], chips: [CH_CHIPS.reto], animo: 'guino', directo: true };
     if (RE.solucion.test(qn)) {
       const r = { t: 'La respuesta no te la puedo dar 🙈. Si te la doy, tu cerebro no hace el esfuerzo que lo hace aprender. Mejor te doy una pista:', c: [], chips: [], animo: 'guino', bloqueo: true };
       if (ctx.ej) {
@@ -1250,21 +1777,23 @@ const IA = (() => {
       return r;
     }
     const verbo = RE.proyectoVerbo.test(qn), obj = RE.proyectoObj.test(qn);
+    const guia = /\b(ayudas?|ayudame|ayudarme|ensena|ensename|guiame|como)\b/.test(qn);
+    if (obj && guia && (verbo || /\b(hago|hacer|creo|crear|empiezo|programo|armo)\b/.test(qn))) {
+      const p = plan(qn);
+      return { t: '¡Buen proyecto! 🚀 Te ayudo a que **tú** lo construyas, paso a paso:\n\n' + textoPlan(p), c: [], chips: [{ t: '🧪 Ir al Laboratorio', q: '__lab' }], animo: 'feliz', bloqueo: true };
+    }
     if ((verbo && obj) || (obj && RE.completo.test(qn) && /\b(quiero|necesito|ocupo|dame)\b/.test(qn))) {
       const p = plan(qn);
       return { t: 'No puedo hacer ' + p.tema + ' ' + p.fin + ' por ti 🙅. Estoy aquí para que **tú** aprendas a hacerlo (¡y así sí se te queda!). Pero te guío paso a paso:\n\n' + textoPlan(p), c: [], chips: [{ t: '¿Cómo empiezo el paso 1?', q: '¿Cómo empiezo el paso 1 de ' + p.tema + '?' }, { t: '🧪 Ir al Laboratorio', q: '__lab' }], animo: 'guino', bloqueo: true };
     }
-    if (/^(como|cómo)\b/.test(qn) && obj && /\b(hago|hacer|creo|crear|empiezo|programo|armo)\b/.test(qn)) {
-      const p = plan(qn);
-      return { t: '¡Buen proyecto! 🚀 Se construye en pasos:\n\n' + textoPlan(p), c: [], chips: [{ t: '🧪 Ir al Laboratorio', q: '__lab' }], animo: 'feliz' };
-    }
-    if (RE.saludo.test(qn) && qn.split(' ').length <= 4) return Object.assign(r0, { t: saludoCtx(ctx), chips: chipsCtx(ctx) });
-    if (RE.gracias.test(qn) && qn.split(' ').length <= 6) return Object.assign(r0, { t: elegirTxt(['¡De nada! 💙 Sigue así.', '¡Para eso estoy! 🦎', '¡Me encanta que aprendas! ✨ ¿Algo más?']), chips: chipsCtx(ctx), animo: 'celebra' });
-    if (RE.quien.test(qn)) return Object.assign(r0, { t: 'Soy **Axo** 🦎💙, el tutor de Cobalto. Puedo:\n• Explicarte cualquier tema de HTML, CSS, JavaScript o Python.\n• Darte pistas (sin decirte la respuesta).\n• Revisar tu código y explicarte los errores.\n• Explicarte código línea por línea.\n\nLo que no hago: proyectos o tareas completas. ¡Esos los construyes tú y yo te acompaño!', chips: chipsCtx(ctx) });
-    if (RE.chiste.test(qn)) return Object.assign(r0, { t: elegirTxt(typeof IA_CHISTES !== 'undefined' ? IA_CHISTES : ['¿Por qué los programadores confunden Halloween con Navidad? Porque OCT 31 = DEC 25.']), animo: 'celebra', chips: [{ t: '😄 Otro chiste', q: 'Cuéntame otro chiste' }] });
+    const nom = guardarNombre(q);
+    if (nom) return nom;
+    const calc = calcular(q);
+    if (calc) return respCalculo(calc);
     const pegado = extraerCodigo(q);
-    if (RE.error.test(qn) || (pegado && errorDeTexto(q))) return explicarError(q, ctx, pegado);
-    if (RE.revisar.test(qn)) return revisar(ctx, pegado);
+    const hayCodigo = !!(pegado || ctx.codigo || errorDeTexto(q) || /\b(codigo|programa|consola|terminal|script)\b/.test(qn));
+    if ((RE.error.test(qn) && hayCodigo) || (pegado && errorDeTexto(q))) return explicarError(q, ctx, pegado);
+    if (RE.revisar.test(qn) && (pegado || ctx.codigo || /\bcodigo\b/.test(qn))) return revisar(ctx, pegado);
     if (ctx.ej && RE.pista.test(qn)) return pista(ctx);
     if (RE.explicar.test(qn) && (pegado || /\b(mi codigo|este codigo|el codigo|esto|linea por linea)\b/.test(qn)) && (pegado || ctx.codigo)) return explicarCod(pegado ? pegado.c : ctx.codigo, pegado ? pegado.lang || detectarLang(pegado.c, ctx.lang) : ctx.lang);
     if (ctx.ej && /\b(tema|leccion|esta pantalla|este tema|esto)\b/.test(qn) && /\b(explica|explicame|no entiendo|ejemplo|repite|mas facil)\b/.test(qn)) {
@@ -1272,13 +1801,47 @@ const IA = (() => {
       if (t) return t;
     }
     if (RE.tarea.test(qn)) return tareaGuiada(qn, ctx);
+    const nc = normCharla(q);
+    const yEn = nc.match(/^(?:y )?(?:en|con|para) (python|javascript|js|css|html)$/);
+    if (yEn && S.ultimoTema) {
+      const lang = lenguajeDe(yEn[1]);
+      const base = S.ultimoTema.doc;
+      const q2 = base.tit.replace(/ en (python|javascript|html|css)/i, '') + ' ' + (base.claves || '').split('|').slice(0, 4).join(' ');
+      const res = buscar(q2, null, 20).filter(x => x.d.lang === lang && x.d.tipo !== 'op' && !/^(javascript|python|html|css)$/i.test(x.d.tit));
+      if (res.length) return respuestaDoc(res, Object.assign({}, ctx, { lang }));
+      return { t: 'No tengo ese tema en ' + NOMBRE_LANG[lang] + ' 😅. Pregúntame de otra forma o revisa la chuleta.', c: [], chips: [{ t: '📚 Abrir la chuleta', q: '__chuleta' }], animo: 'pensando', directo: true };
+    }
+    const glo = glosario(q);
+    if (glo) return glo;
     const sim = buscarSimbolo(q, qn, ctx);
     if (sim) return sim;
-    const res = buscar(q, ctx.lang, 5);
-    if (res.length && res[0].s >= 2.2) return respuestaDoc(res, ctx);
+    const it = intencion(q);
+    const prog = esPrograma(q);
+    const res = buscar(q, ctx.lang, 8).filter(x => prog || x.d.tipo === 'tema' || x.s >= 7);
+    const rs = res.length ? res[0].s : 0;
+    const palabrasQ = nc.split(' ').length;
+    let usar = false;
+    if (it.id) {
+      if (it.s >= 0.75) usar = true;
+      else if (!prog && it.s >= 0.5) usar = true;
+      else if (!prog && it.s >= 0.4 && rs < 2.2) usar = true;
+      else if (it.id === 'ayuda' && palabrasQ <= 6 && it.s >= 0.45) usar = true;
+      else if (['otro_ejemplo', 'no_entendi', 'por_que'].indexOf(it.id) >= 0 && S.ultimoTema && palabrasQ <= 5 && it.s >= 0.5) usar = true;
+    }
+    if (usar) {
+      const r = charla(q, ctx, it);
+      if (r) return r;
+    }
+    if (rs >= 2.2) return respuestaDoc(res, ctx);
     if (pegado) return explicarCod(pegado.c, pegado.lang || detectarLang(pegado.c, ctx.lang));
     if (ctx.ej && /\b(no entiendo|no se|ayuda|help)\b/.test(qn)) return pista(ctx);
-    return { t: 'Mmm, no estoy seguro de entenderte 🤔. Prueba así:\n• «¿Qué es un bucle?»\n• «¿Para qué sirve el #?»\n• «Revisa mi código»\n• «Explícame este error: …»', c: [], chips: chipsCtx(ctx), animo: 'pensando', duda: true };
+    if (it.id && it.s >= 0.33 && !prog) {
+      const r = charla(q, ctx, it);
+      if (r) return r;
+    }
+    if (rs >= 1.4) return respuestaDoc(res, ctx);
+    if (!prog && (/\?/.test(q) || /^(que|cual|cuales|quien|quienes|como|donde|cuando|por que|cuanto|cuantos)\b/.test(nc))) return Object.assign(fueraTema(q), { duda: true });
+    return { t: 'Mmm, no estoy seguro de entenderte 🤔. Prueba así:\n• «¿Qué es un bucle?»\n• «¿Cómo copio al portapapeles?»\n• «Revisa mi código»\n• «Hazme una pregunta»', c: [], chips: chipsCtx(ctx), animo: 'pensando', duda: true };
   }
 
   function elegirTxt(a) {
@@ -1399,7 +1962,7 @@ const IA = (() => {
     ctx = ctx || contexto();
     const r = await local(q, ctx);
     const modo = typeof App !== 'undefined' && App.st && App.st.ajustes && App.st.ajustes.ia;
-    const directo = r.bloqueo || /^__/.test(q) || (r.c && r.c.length && !r.duda) || RE.saludo.test(norm(q)) || RE.gracias.test(norm(q)) || RE.chiste.test(norm(q));
+    const directo = r.bloqueo || r.directo || /^__/.test(q) || (r.c && r.c.length && !r.duda);
     if (modo === 'avanzada' && !directo && (LLM.motor || LLM.estado !== 'error')) {
       try {
         const f = await LLM.responder(q, ctx, S.hist, alTexto);
@@ -1571,15 +2134,16 @@ const IA = (() => {
       setTimeout(() => irA('lab'), 250);
       return;
     }
-    if (q === '__chuleta') {
+    if (q === '__chuleta' || /^__ir:\w+$/.test(q)) {
+      const ruta = q === '__chuleta' ? 'chuleta' : q.slice(5);
       cerrar();
       if (typeof Lec !== 'undefined' && Lec.s) Lec.cerrar();
-      setTimeout(() => irA('chuleta'), 250);
+      setTimeout(() => irA(ruta), 250);
       return;
     }
     const ctx = contexto();
     S.ctxId = ctx.id;
-    S.hist.push({ r: 'yo', t: q });
+    S.hist.push({ r: 'yo', t: /^__/.test(q) && etiqueta ? etiqueta : q });
     const box = S.el.querySelector('.ia-msgs');
     box.insertAdjacentHTML('beforeend', htmlMsg(S.hist[S.hist.length - 1], S.hist.length - 1));
     const tmp = document.createElement('div');
