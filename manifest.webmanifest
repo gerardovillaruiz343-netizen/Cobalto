@@ -1,0 +1,14 @@
+{
+  "name": "Cobalto: aprende a programar",
+  "short_name": "Cobalto",
+  "description": "Aprende HTML, CSS, JavaScript y Python por niveles, con retos reales y terminal.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f8ff",
+  "theme_color": "#1747d1",
+  "lang": "es",
+  "icons": [
+    { "src": "assets/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
