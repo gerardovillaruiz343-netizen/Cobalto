@@ -269,6 +269,284 @@ function contarInputs(c) {
   return (String(c).match(/\binput\s*\(/g) || []).length;
 }
 
+const NPM_PAQUETES = {
+  dayjs: ['1.11.13', 1],
+  'canvas-confetti': ['1.9.3', 1],
+  lodash: ['4.17.21', 1],
+  express: ['4.21.2', 65],
+  chalk: ['5.4.1', 1],
+  react: ['18.3.1', 3],
+  'react-dom': ['18.3.1', 2],
+  axios: ['1.7.9', 9],
+  nodemon: ['3.1.9', 29],
+  vite: ['6.0.3', 11],
+  three: ['0.171.0', 1],
+  'chart.js': ['4.4.7', 2],
+  uuid: ['11.0.3', 1],
+  typescript: ['5.7.2', 1]
+};
+
+function revisarTermJs(tests, st) {
+  const archivo = n => (Object.prototype.hasOwnProperty.call(st.archivos, n) ? st.archivos[n] : null);
+  const json = n => {
+    try { return JSON.parse(st.archivos[n]); } catch (e) { return null; }
+  };
+  const dep = n => {
+    const p = json('package.json');
+    return p ? (p.dependencies || {})[n] || (p.devDependencies || {})[n] || null : null;
+  };
+  const salida = st.salida.join('\n');
+  const cmds = st.cmds.slice();
+  return tests.map(t => {
+    try { return !!new Function('archivo', 'json', 'dep', 'salida', 'cmds', 'return (' + t + ');')(archivo, json, dep, salida, cmds); } catch (e) { return false; }
+  });
+}
+
+function crearShellNodo(inicial, escribir, limpiar) {
+  const est = { archivos: Object.assign({}, inicial || {}), cmds: [], salida: [] };
+  const out = (t, cls) => {
+    if (t == null || t === '') return;
+    est.salida.push(String(t));
+    escribir(t, cls);
+  };
+  const tiene = k => Object.prototype.hasOwnProperty.call(est.archivos, k);
+  const pj = () => {
+    try { return JSON.parse(est.archivos['package.json']); } catch (e) { return null; }
+  };
+  const guardarPj = o => { est.archivos['package.json'] = JSON.stringify(o, null, 2) + '\n'; };
+  const tokens = c => {
+    const r = [];
+    String(c).replace(/"([^"]*)"|'([^']*)'|(\S+)/g, (m, a, b, x) => {
+      r.push(a != null ? a : b != null ? b : x);
+      return m;
+    });
+    return r;
+  };
+  const sinPj = () => {
+    out('npm error code ENOENT\nnpm error Could not read package.json: no existe /home/axo/proyecto/package.json', 'term-err');
+    out('Pista: primero crea tu proyecto con npm init -y', 'term-pista');
+  };
+  const nivel = n => (n === 'error' ? 'term-err' : n === 'warn' ? 'term-pista' : 'term-sal');
+  const correrCodigo = async (code, extra) => {
+    let hubo = false;
+    const asinc = /setTimeout|setInterval|await|\.then\(|listen\(|readFile\(|promises/.test(code);
+    const r = await JsRun.correr(code, [], Object.assign({ node: true, archivos: est.archivos, espera: asinc ? 900 : 60, limite: 4000, alLog: m => { hubo = true; out(m.s, nivel(m.nivel)); } }, extra || {}));
+    if (r.archivos) est.archivos = Object.assign({}, r.archivos);
+    if (r.error) {
+      out(formatoError(r.error), 'term-err');
+      const p = pistaError(r.error);
+      if (p) out('Pista: ' + p, 'term-pista');
+    }
+    return { hubo, r };
+  };
+  const node = async a => {
+    if (!a.length) {
+      out('Este Node de práctica ejecuta archivos. Escribe, por ejemplo: node app.js', 'term-info');
+      return;
+    }
+    if (a[0] === '-v' || a[0] === '--version') {
+      out('v22.11.0');
+      return;
+    }
+    if (a[0] === '-e' || a[0] === '--eval' || a[0] === '-p' || a[0] === '--print') {
+      const code = a.slice(1).join(' ');
+      await correrCodigo(a[0] === '-p' || a[0] === '--print' ? 'console.log(' + code + ')' : code);
+      return;
+    }
+    const k = a[0].replace(/^\.\//, '');
+    if (!tiene(k)) {
+      out("node:internal/modules/cjs/loader\nError: Cannot find module '/home/axo/proyecto/" + k + "'", 'term-err');
+      out('Pista: revisa el nombre con ls. Los archivos de este proyecto son: ' + Object.keys(est.archivos).join(', '), 'term-pista');
+      return;
+    }
+    const x = await correrCodigo(est.archivos[k], { archivo: k, argv: a.slice(1) });
+    if (!x.hubo && !x.r.error) out('(el programa terminó sin mostrar nada)', 'term-dim');
+  };
+  const npm = async (a, linea) => {
+    const sub = a[0];
+    if (!sub || sub === 'help' || sub === '-h') {
+      out('Uso: npm <comando>\n\n  npm init -y            crea package.json\n  npm install paquete    instala una librería\n  npm uninstall paquete  quita una librería\n  npm run script         ejecuta un script de package.json\n  npm start / npm test   atajos de npm run\n  npm list               muestra lo instalado\n  npm pkg set k=v        cambia package.json', 'term-info');
+      return;
+    }
+    if (sub === '-v' || sub === '--version') {
+      out('10.9.0');
+      return;
+    }
+    if (sub === 'init' && !(a[1] && /vite|react/.test(a[1]))) {
+      const viejo = pj() || {};
+      const p = { name: 'proyecto', version: '1.0.0', main: 'index.js', scripts: { test: 'echo "Error: no test specified" && exit 1' }, keywords: [], author: '', license: 'ISC', description: '' };
+      if (viejo.dependencies) p.dependencies = viejo.dependencies;
+      if (viejo.devDependencies) p.devDependencies = viejo.devDependencies;
+      guardarPj(p);
+      if (a.indexOf('-y') < 0 && a.indexOf('--yes') < 0) out('Con -y npm acepta todas las respuestas. Aquí las acepté por ti.', 'term-dim');
+      out('Wrote to /home/axo/proyecto/package.json:\n\n' + est.archivos['package.json']);
+      return;
+    }
+    if (sub === 'install' || sub === 'i' || sub === 'add') {
+      const dev = a.some(x => x === '-D' || x === '--save-dev');
+      const nombres = a.slice(1).filter(x => x.charAt(0) !== '-');
+      let p = pj();
+      if (!nombres.length) {
+        if (!p) return sinPj();
+        const n = Object.keys(Object.assign({}, p.dependencies, p.devDependencies)).length;
+        out(n ? '\nadded ' + n + ' packages, and audited ' + (n + 1) + ' packages in 1s\n\nfound 0 vulnerabilities' : '\nup to date, audited 1 package in 300ms\n\nfound 0 vulnerabilities');
+        return;
+      }
+      p = p || {};
+      let total = 0;
+      for (const x of nombres) {
+        const m = /^(@?[^@]+)(?:@(.+))?$/.exec(x);
+        const nom = m[1].toLowerCase();
+        const info = NPM_PAQUETES[nom];
+        if (!info) {
+          out('npm error code E404\nnpm error 404 Not Found - GET https://registry.npmjs.org/' + nom + ' - Not found', 'term-err');
+          out('Pista: revisa que el nombre esté bien escrito. En este npm de práctica hay: ' + Object.keys(NPM_PAQUETES).join(', '), 'term-pista');
+          return;
+        }
+        const campo = dev ? 'devDependencies' : 'dependencies';
+        const d = Object.assign({}, p[campo] || {});
+        d[nom] = '^' + (m[2] && m[2] !== 'latest' ? m[2].replace(/^\^/, '') : info[0]);
+        p[campo] = d;
+        total += info[1];
+      }
+      guardarPj(p);
+      est.archivos['package-lock.json'] = JSON.stringify({ name: p.name || 'proyecto', lockfileVersion: 3, requires: true }, null, 2) + '\n';
+      out('\nadded ' + total + (total === 1 ? ' package' : ' packages') + ', and audited ' + (total + 1) + ' packages in 1s\n\nfound 0 vulnerabilities');
+      return;
+    }
+    if (sub === 'uninstall' || sub === 'remove' || sub === 'rm' || sub === 'un') {
+      const p = pj();
+      if (!p) return sinPj();
+      let quitado = 0;
+      a.slice(1).filter(x => x.charAt(0) !== '-').forEach(nom => {
+        ['dependencies', 'devDependencies'].forEach(k => {
+          if (p[k] && p[k][nom]) {
+            delete p[k][nom];
+            quitado++;
+          }
+        });
+      });
+      guardarPj(p);
+      out(quitado ? '\nremoved ' + quitado + (quitado === 1 ? ' package' : ' packages') + ', and audited 1 package in 400ms\n\nfound 0 vulnerabilities' : '\nup to date, audited 1 package in 200ms\n\nfound 0 vulnerabilities');
+      return;
+    }
+    if (sub === 'list' || sub === 'ls') {
+      const p = pj();
+      if (!p) return sinPj();
+      const d = Object.assign({}, p.dependencies, p.devDependencies);
+      const ks = Object.keys(d);
+      out((p.name || 'proyecto') + '@' + (p.version || '1.0.0') + ' /home/axo/proyecto\n' + (ks.length ? ks.map((k, i) => (i === ks.length - 1 ? '└── ' : '├── ') + k + '@' + String(d[k]).replace(/^\^/, '')).join('\n') : '└── (empty)'));
+      return;
+    }
+    if (sub === 'pkg') {
+      const m = /^npm\s+pkg\s+set\s+([\w.\-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(linea);
+      if (!m) {
+        out('Usa: npm pkg set clave=valor   por ejemplo: npm pkg set scripts.start="node app.js"', 'term-info');
+        return;
+      }
+      const p = pj();
+      if (!p) return sinPj();
+      const ruta = m[1].split('.');
+      const valor = m[2] != null ? m[2] : m[3] != null ? m[3] : m[4];
+      let o = p;
+      ruta.slice(0, -1).forEach(k => {
+        if (!o[k] || typeof o[k] !== 'object') o[k] = {};
+        o = o[k];
+      });
+      o[ruta[ruta.length - 1]] = valor;
+      guardarPj(p);
+      return;
+    }
+    if (sub === 'run' || sub === 'run-script' || sub === 'start' || sub === 'test' || sub === 't') {
+      const nombre = sub === 'start' ? 'start' : sub === 'test' || sub === 't' ? 'test' : a[1];
+      const p = pj();
+      if (!p) return sinPj();
+      const sc = p.scripts || {};
+      if (!nombre) {
+        const ks = Object.keys(sc);
+        out(ks.length ? 'Scripts de proyecto:\n' + ks.map(k => '  ' + k + '\n    ' + sc[k]).join('\n') : 'Este proyecto no tiene scripts.');
+        return;
+      }
+      if (!sc[nombre]) {
+        out('npm error Missing script: "' + nombre + '"', 'term-err');
+        out('Pista: agrégalo con npm pkg set scripts.' + nombre + '="node app.js"', 'term-pista');
+        return;
+      }
+      out('\n> ' + (p.name || 'proyecto') + '@' + (p.version || '1.0.0') + ' ' + nombre + '\n> ' + sc[nombre] + '\n', 'term-dim');
+      for (const parte of sc[nombre].split('&&')) await comando(parte.trim(), false);
+      return;
+    }
+    if (sub === 'create' || sub === 'init') {
+      const app = a.slice(2).filter(x => x.charAt(0) !== '-')[0] || 'mi-app';
+      if (/vite/.test(a[1] || '')) {
+        out('\n> npx create-vite ' + app + '\n\n◇  Scaffolding project in /home/axo/proyecto/' + app + '...\n└  Done. Now run:\n\n  cd ' + app + '\n  npm install\n  npm run dev\n');
+        out('Esto es una simulación: en tu computadora se crearía la carpeta ' + app + ' con un proyecto de React listo.', 'term-dim');
+        est.vite = app;
+        return;
+      }
+      out('En este npm de práctica puedes usar: npm create vite@latest mi-app -- --template react', 'term-info');
+      return;
+    }
+    out('Unknown command: "' + sub + '"\n\nPara ver los comandos escribe: npm help', 'term-err');
+  };
+  const comando = async (linea, guardar) => {
+    if (!linea) return;
+    if (guardar !== false) est.cmds.push(linea);
+    if (linea.indexOf('&&') >= 0 && !/^npm\s+pkg/.test(linea)) {
+      for (const parte of linea.split('&&')) await comando(parte.trim(), false);
+      return;
+    }
+    const a = tokens(linea);
+    const c = a[0];
+    const args = a.slice(1);
+    if (c === 'help' || c === 'ayuda') {
+      out('Comandos de esta terminal:\n  node archivo.js       ejecuta un archivo con Node\n  node -v               versión de Node\n  npm init -y           crea package.json\n  npm install paquete   instala una librería\n  npm uninstall paquete quita una librería\n  npm run script        ejecuta un script de package.json\n  npm start             atajo de npm run start\n  npm list              librerías instaladas\n  npm pkg set k=v       cambia package.json\n  ls, cat, echo, touch, rm, pwd, clear', 'term-info');
+      return;
+    }
+    if (c === 'clear' || c === 'cls') return limpiar();
+    if (c === 'node') return node(args);
+    if (c === 'npm') return npm(args, linea);
+    if (c === 'npx') {
+      if (/create-vite/.test(args[0] || '')) return npm(['create', 'vite'].concat(args.slice(1)), linea);
+      out('npx descarga y ejecuta un paquete sin instalarlo. En esta terminal de práctica prueba: npm create vite@latest mi-app -- --template react', 'term-info');
+      return;
+    }
+    if (c === 'echo') return out(args.join(' '));
+    if (c === 'exit') return;
+    if (c === 'pwd') return out('/home/axo/proyecto');
+    if (c === 'whoami') return out((window.App && App.st && App.st.nombre) || 'axo');
+    if (c === 'date') return out(new Date().toLocaleString('es-MX'));
+    if (c === 'ls' || c === 'dir') {
+      const p = pj();
+      const deps = Object.keys(Object.assign({}, p && p.dependencies, p && p.devDependencies));
+      if (args[0] === 'node_modules') return out(deps.length ? deps.join('  ') : 'ls: no existe node_modules (instala algo con npm install)');
+      const lista = Object.keys(est.archivos).sort();
+      if (deps.length) lista.unshift('node_modules/');
+      if (est.vite) lista.unshift(est.vite + '/');
+      return out(lista.length ? lista.join('  ') : '(carpeta vacía)');
+    }
+    if (c === 'cat') {
+      if (!args[0]) return out('cat: escribe el nombre de un archivo', 'term-err');
+      return tiene(args[0]) ? out(est.archivos[args[0]] || '(archivo vacío)') : out('cat: ' + args[0] + ': No such file or directory', 'term-err');
+    }
+    if (c === 'touch') {
+      args.forEach(n => { if (!tiene(n)) est.archivos[n] = ''; });
+      return;
+    }
+    if (c === 'rm') {
+      if (!args[0]) return out('rm: escribe el nombre de un archivo', 'term-err');
+      if (!tiene(args[0])) return out("rm: cannot remove '" + args[0] + "': No such file or directory", 'term-err');
+      delete est.archivos[args[0]];
+      return;
+    }
+    if (c === 'mkdir' || c === 'cd') return out(c + ': en esta terminal de práctica todo vive en una sola carpeta.', 'term-dim');
+    if (c === 'python' || c === 'python3' || c === 'pip') return out('Esta terminal es de Node.js. Para Python usa el curso de Python.', 'term-dim');
+    out(c + ': command not found. Escribe help para ver los comandos.', 'term-err');
+    if (/[(=;{]/.test(linea)) out('Pista: eso parece código de JavaScript. Guárdalo en un archivo y ejecútalo con node archivo.js', 'term-pista');
+  };
+  return { est, comando };
+}
+
 function crearTerminal(caja, op) {
   op = op || {};
   let modo = op.modo || 'py';
@@ -287,7 +565,7 @@ function crearTerminal(caja, op) {
   const cuerpo = $('.term-cuerpo', caja);
   const est = $('.term-estado', caja);
   iconos(caja);
-  const prompt = () => (pidiendo ? 'entrada ›' : modo === 'shell' ? 'axo@cobalto:~$' : buffer.length ? '...' : '>>>');
+  const prompt = () => (pidiendo ? 'entrada ›' : modo === 'node' ? 'axo@cobalto:~/proyecto$' : modo === 'shell' ? 'axo@cobalto:~$' : buffer.length ? '...' : '>>>');
   const actPs = () => {
     ps.textContent = prompt();
     ps.className = 'term-ps ' + (pidiendo ? 'pide' : modo);
@@ -312,8 +590,14 @@ function crearTerminal(caja, op) {
     est.className = 'term-estado ' + s;
   };
   const oyente = s => pintarEstado(s);
-  Py.oyentes.add(oyente);
-  pintarEstado(Py.estado());
+  const nodo = modo === 'node' ? crearShellNodo(op.inicial, (t, c) => escribir(t, c), () => limpiar()) : null;
+  if (nodo) {
+    est.textContent = 'Node.js 22';
+    est.className = 'term-estado listo';
+  } else {
+    Py.oyentes.add(oyente);
+    pintarEstado(Py.estado());
+  }
   const avisarCarga = () => {
     if (!Py.listo && !avisoCarga) {
       avisoCarga = true;
@@ -422,6 +706,13 @@ function crearTerminal(caja, op) {
       if (hist.length > 100) hist.shift();
     }
     hi = hist.length;
+    if (modo === 'node') {
+      ocupado = true;
+      try { await nodo.comando(linea.trim()); } finally { ocupado = false; }
+      actPs();
+      if (op.alEjecutar) op.alEjecutar(linea, {});
+      return;
+    }
     if (modo === 'shell') {
       ocupado = true;
       try { await shell(linea.trim()); } finally { ocupado = false; }
@@ -519,6 +810,7 @@ function crearTerminal(caja, op) {
       for (const l of lineas) await enviar(l);
     },
     destruir: () => { Py.oyentes.delete(oyente); },
+    estado: () => (nodo ? nodo.est : null),
     get modo() { return modo; }
   };
 }

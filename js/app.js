@@ -918,7 +918,7 @@ function labWeb(el) {
     frame.srcdoc = Web.documento(w.js, { lang: 'web', html: w.html, css: w.css });
   };
   frame.setAttribute('sandbox', 'allow-scripts allow-modals allow-same-origin');
-  frame.setAttribute('allow', 'clipboard-read; clipboard-write');
+  frame.setAttribute('allow', Web.PERMISOS);
   const montarEd = () => {
     const t = App.webTab;
     crearEditor($('.lab-ed', el), {
@@ -1423,7 +1423,7 @@ const TIPOS = {
     },
     montar(caja, ej) {
       const f = $('.prev-frame', caja);
-      if (f) previsualizar(f, ej.c, { lang: ej.lang, html: ej.html });
+      if (f) previsualizar(f, ej.c, opWeb(ej));
       const b = $('[data-ej="correr"]', caja);
       if (!b) return;
       b.addEventListener('click', async () => {
@@ -1432,7 +1432,7 @@ const TIPOS = {
         sal.textContent = ej.lang === 'py' && !Py.listo ? 'Preparando Python… solo tarda la primera vez.' : 'Ejecutando…';
         Son.play('run');
         b.disabled = true;
-        const r = ej.lang === 'py' ? await Py.run(ej.c, [], ej.in) : await JsRun.correr(ej.c, [], { espera: ej.espera || 0 });
+        const r = ej.lang === 'py' ? await Py.run(ej.c, [], ej.in) : await JsRun.correr(ej.c, [], opJs(ej));
         b.disabled = false;
         pintarSalida(sal, r);
         sumarEjecucion();
@@ -1659,7 +1659,7 @@ const TIPOS = {
     montar(caja, ej, est, api) {
       const web = ['html', 'css', 'web'].indexOf(ej.lang) >= 0;
       const frame = $('.prev-frame', caja);
-      const prev = () => { if (frame) previsualizar(frame, est.ed.valor, { lang: ej.lang, html: ej.html, max: 420, min: 120 }); };
+      const prev = () => { if (frame) previsualizar(frame, est.ed.valor, opWeb(ej, { max: 420, min: 120 })); };
       const prevLento = debounce(prev, 300);
       est.ed = crearEditor($('.reto-ed', caja), { codigo: ej.s || '', lang: ej.lang === 'web' ? 'js' : ej.lang, alCambiar: () => { if (web) prevLento(); } });
       if (web) prev();
@@ -1693,7 +1693,7 @@ const TIPOS = {
           sal.textContent = ej.lang === 'py' && !Py.listo ? 'Preparando Python… solo tarda la primera vez.' : 'Ejecutando…';
           Son.play('run');
           b.disabled = true;
-          const r = ej.lang === 'py' ? await Py.run(est.ed.valor, [], ej.in) : await JsRun.correr(est.ed.valor, [], { espera: ej.espera || 0 });
+          const r = ej.lang === 'py' ? await Py.run(est.ed.valor, [], ej.in) : await JsRun.correr(est.ed.valor, [], opJs(ej));
           b.disabled = false;
           est.ultimo = r;
           pintarSalida(sal, r);
@@ -1709,8 +1709,8 @@ const TIPOS = {
       if (sal) sal.textContent = ej.lang === 'py' && !Py.listo ? 'Preparando Python… solo tarda la primera vez.' : 'Comprobando…';
       let r;
       if (ej.lang === 'py') r = await Py.run(code, tests, ej.in);
-      else if (ej.lang === 'js') r = await JsRun.correr(code, tests, { espera: ej.espera || 0 });
-      else r = await Web.probar(code, tests, { lang: ej.lang, html: ej.html });
+      else if (ej.lang === 'js') r = await JsRun.correr(code, tests, opJs(ej));
+      else r = await Web.probar(code, tests, opWeb(ej));
       est.ultimo = r;
       if (sal) pintarSalida(sal, r);
       sumarEjecucion();
@@ -1744,16 +1744,22 @@ const TIPOS = {
         });
         iconos(caja);
       };
+      const esJs = ej.lang === 'js';
       est.revisarAhora = async () => {
-        const r = await Py.check(tests);
-        const res = r.res || [];
+        let res;
+        if (esJs) res = revisarTermJs(tests, est.term.estado());
+        else {
+          const r = await Py.check(tests);
+          res = r.res || [];
+        }
         pintar(res);
         return res.length === tests.length && res.every(Boolean);
       };
       est.term = crearTerminal($('.term-caja', caja), {
-        modo: ej.shell ? 'shell' : 'py',
-        titulo: 'Terminal de Python',
-        bienvenida: ej.shell ? 'Escribe python para abrir el intérprete.' : 'Escribe tu código después de >>> y presiona Enter.',
+        modo: esJs ? 'node' : ej.shell ? 'shell' : 'py',
+        titulo: esJs ? 'Terminal de Node.js' : 'Terminal de Python',
+        inicial: ej.archivos,
+        bienvenida: esJs ? 'Terminal de práctica con Node.js y npm. Escribe help para ver los comandos.' : ej.shell ? 'Escribe python para abrir el intérprete.' : 'Escribe tu código después de >>> y presiona Enter.',
         alEjecutar: async () => {
           sumarEjecucion();
           est.intentos = (est.intentos || 0) + 1;
@@ -1765,7 +1771,7 @@ const TIPOS = {
           }
         }
       });
-      Py.reset();
+      if (!esJs) Py.reset();
       caja.addEventListener('click', e => {
         const b = e.target.closest('[data-ej]');
         if (!b) return;
@@ -1792,6 +1798,14 @@ const TIPOS = {
     }
   }
 };
+
+function opJs(ej, extra) {
+  return Object.assign({ espera: ej.espera || (ej.node ? 120 : 0), node: !!ej.node, archivos: ej.archivos, modulos: ej.modulos, entrada: ej.entrada, archivo: ej.archivo, argv: ej.argv, peticiones: ej.peticiones }, extra || {});
+}
+
+function opWeb(ej, extra) {
+  return Object.assign({ lang: ej.lang, html: ej.html, css: ej.css, react: !!ej.react, libs: ej.libs }, extra || {});
+}
 
 function pintarSalida(el, r) {
   el.innerHTML = '';

@@ -184,6 +184,7 @@ const JsRun = {
     e.res(m);
   },
   local(e) {
+    if (typeof window !== 'undefined') instalarApiPractica(window);
     ejecutarJs(e.msg, m => {
       if (m.tipo === 'log') {
         if (e.alLog) e.alLog(m);
@@ -208,7 +209,7 @@ const JsRun = {
     return new Promise(res => {
       this.iniciar();
       const id = ++this.n;
-      const e = { res, alLog: op.alLog, msg: { id, code, tests: t2, espera: op.espera || 0 } };
+      const e = { res, alLog: op.alLog, msg: { id, code, tests: t2, espera: op.espera || 0, node: !!op.node, archivos: op.archivos || null, modulos: op.modulos || null, entrada: op.entrada || null, archivo: op.archivo || null, argv: op.argv || null, peticiones: op.peticiones || null } };
       if (this.sinWorker) {
         this.local(e);
         return;
@@ -235,19 +236,62 @@ const JsRun = {
 };
 
 const Web = {
+  PERMISOS: 'clipboard-read; clipboard-write; geolocation; camera; microphone; autoplay; fullscreen',
   BASE: '<style>html{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0c1a3d;line-height:1.45}body{margin:12px}img{max-width:100%}</style>',
   CONSOLA: '<script>window.__logs=[];(function(){function f(x){try{return typeof x==="object"&&x!==null?JSON.stringify(x):String(x)}catch(e){return String(x)}}["log","info","warn","error"].forEach(function(k){var o=console[k];console[k]=function(){var a=[].slice.call(arguments).map(f).join(" ");window.__logs.push(a);try{parent.postMessage({cobalto:"log",nivel:k,s:a},"*")}catch(e){}if(o)o.apply(console,arguments)}});window.addEventListener("error",function(e){var s="Error: "+e.message+(e.lineno?" (línea "+e.lineno+")":"");window.__logs.push(s);try{parent.postMessage({cobalto:"log",nivel:"error",s:s},"*")}catch(x){}})})();<\/script>',
   ALMACEN: '<script>(function(){function hacer(real,pre){var lista=function(){try{return Object.keys(real).filter(function(x){return x.indexOf(pre)===0})}catch(e){return[]}};var s={getItem:function(k){try{return real.getItem(pre+k)}catch(e){return null}},setItem:function(k,v){try{real.setItem(pre+k,String(v))}catch(e){}},removeItem:function(k){try{real.removeItem(pre+k)}catch(e){}},clear:function(){lista().forEach(function(x){try{real.removeItem(x)}catch(e){}})},key:function(n){var l=lista();return l[n]==null?null:l[n].slice(pre.length)}};Object.defineProperty(s,"length",{get:function(){return lista().length}});return s}try{var L=window.localStorage,S=window.sessionStorage;Object.defineProperty(window,"localStorage",{value:hacer(L,"cobalto-lab:"),configurable:true});Object.defineProperty(window,"sessionStorage",{value:hacer(S,"cobalto-lab:"),configurable:true})}catch(e){}})();<\/script>',
   PORTAPAPELES: '<script>(function(){var c={writeText:function(t){window.__copiado=String(t);window.__copias=(window.__copias||0)+1;return Promise.resolve()},readText:function(){window.__lecturas=(window.__lecturas||0)+1;return Promise.resolve(window.__pegar!=null?String(window.__pegar):"Texto del portapapeles")},write:function(){window.__copias=(window.__copias||0)+1;return Promise.resolve()},read:function(){return Promise.resolve([])}};try{Object.defineProperty(navigator,"clipboard",{value:c,configurable:true})}catch(e){try{Object.defineProperty(Navigator.prototype,"clipboard",{get:function(){return c},configurable:true})}catch(x){}}})();<\/script>',
+  SENSORES: '<script>(function(){window.__notificaciones=[];var geo={getCurrentPosition:function(ok,mal){if(typeof ok!=="function")throw new TypeError("Failed to execute getCurrentPosition on Geolocation: 1 argument required, but only 0 present.");window.__ubicaciones=(window.__ubicaciones||0)+1;setTimeout(function(){if(window.__denegar){if(mal)mal({code:1,message:"User denied Geolocation",PERMISSION_DENIED:1,POSITION_UNAVAILABLE:2,TIMEOUT:3});return}ok({coords:{latitude:19.4326,longitude:-99.1332,accuracy:25,altitude:null,altitudeAccuracy:null,heading:null,speed:null},timestamp:Date.now()})},30)},watchPosition:function(ok,mal){this.getCurrentPosition(ok,mal);return 1},clearWatch:function(){}};try{Object.defineProperty(navigator,"geolocation",{value:geo,configurable:true})}catch(e){}function Noti(t,o){o=o||{};this.title=t;this.body=o.body||"";this.icon=o.icon||"";window.__notificaciones.push({titulo:t,body:this.body,icon:this.icon});var y=this;setTimeout(function(){if(typeof y.onshow==="function")y.onshow()},10)}Noti.prototype.close=function(){};Noti.prototype.addEventListener=function(){};Noti.permission="default";Noti.requestPermission=function(cb){Noti.permission=window.__denegar?"denied":"granted";if(cb)cb(Noti.permission);return Promise.resolve(Noti.permission)};try{Object.defineProperty(window,"Notification",{value:Noti,configurable:true,writable:true})}catch(e){window.Notification=Noti}var md={getUserMedia:function(c){window.__camara=c||{};if(window.__denegar){var x=new Error("Permission denied");x.name="NotAllowedError";return Promise.reject(x)}var cv=document.createElement("canvas");cv.width=320;cv.height=240;var g=cv.getContext("2d");g.fillStyle="#1f6feb";g.fillRect(0,0,320,240);g.fillStyle="#ffffff";g.font="bold 26px sans-serif";g.fillText("Cámara de práctica",40,128);var s=cv.captureStream?cv.captureStream(15):new MediaStream();return Promise.resolve(s)},enumerateDevices:function(){return Promise.resolve([{kind:"videoinput",label:"Cámara de práctica",deviceId:"axo"}])}};try{Object.defineProperty(navigator,"mediaDevices",{value:md,configurable:true})}catch(e){}window.addEventListener("load",function(){window.confetti=function(o){window.__confeti=(window.__confeti||0)+1;window.__confetiOpciones=o;return Promise.resolve()}})})();<\/script>',
+  MODS: '<script>window.__modulo={exports:{}};window.__mod=function(s){var k=String(s).replace(/^node:/,"");var m={"react":window.React,"react-dom":window.ReactDOM,"react-dom/client":window.ReactDOM,"canvas-confetti":window.confetti,"dayjs":window.dayjs};if(m[k])return m[k];throw new Error("No se encontró el módulo: "+s)};window.__def=function(s){var e=window.__mod(s);return e&&e.default!==undefined?e.default:e};<\/script>',
+  LIBS: {
+    react: 'https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js',
+    'react-dom': 'https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js',
+    confetti: 'https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js',
+    dayjs: 'https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js'
+  },
+  red() {
+    if (!this._red) this._red = '<script>(' + String(instalarApiPractica) + ')(window);<\/script>';
+    return this._red;
+  },
+  usaLibs(code, op) {
+    op = op || {};
+    const c = String(code || '');
+    const l = [];
+    if (op.react || (op.lang === 'web' && /\bReact(DOM)?\b|from\s*['"]react/.test(c))) l.push('react', 'react-dom');
+    (op.libs || []).forEach(x => { if (l.indexOf(x) < 0) l.push(x); });
+    if (op.lang === 'web' && !op.libs) {
+      if (/\bconfetti\s*\(/.test(c)) l.push('confetti');
+      if (/\bdayjs\s*\(/.test(c)) l.push('dayjs');
+    }
+    return l;
+  },
+  preparar(code, op) {
+    const libs = this.usaLibs(code, op);
+    const react = libs.indexOf('react') >= 0;
+    let js = String(code);
+    let fallo = null;
+    try {
+      if (react) js = transformarJSX(js);
+      if (tieneModulos(js)) js = desmodular(js);
+    } catch (e) {
+      fallo = e;
+    }
+    const cab = libs.map(x => '<script src="' + this.LIBS[x] + '"><\/script>').join('') + (react || tieneModulos(code) ? this.MODS : '');
+    const script = fallo
+      ? '<script>console.error(' + JSON.stringify((fallo.linea ? 'Línea ' + fallo.linea + ' → ' : '') + (fallo.name || 'SyntaxError') + ': ' + fallo.message).replace(/<\//g, '<\\/') + ')<\/script>'
+      : '<script>' + js.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+    return { cab, script };
+  },
   documento(code, op) {
     op = op || {};
     const c = String(code == null ? '' : code);
-    const cab = '<meta charset="utf-8">' + this.BASE + this.CONSOLA + this.ALMACEN + (op.simular ? this.PORTAPAPELES : '');
+    const cab = '<meta charset="utf-8">' + this.BASE + this.CONSOLA + this.ALMACEN + this.red() + (op.simular ? this.PORTAPAPELES + this.SENSORES : '');
     if (op.lang === 'css') {
       return '<!DOCTYPE html><html lang="es"><head>' + cab + '<style>' + c + '</style></head><body>' + (op.html || '') + '</body></html>';
     }
     if (op.lang === 'web') {
-      return '<!DOCTYPE html><html lang="es"><head>' + cab + (op.css ? '<style>' + op.css + '</style>' : '') + '</head><body>' + (op.html || '') + '<script>' + c.replace(/<\/script/gi, '<\\/script') + '<\/script></body></html>';
+      const p = this.preparar(c, op);
+      return '<!DOCTYPE html><html lang="es"><head>' + cab + p.cab + (op.css ? '<style>' + op.css + '</style>' : '') + '</head><body>' + (op.html || '') + p.script + '</body></html>';
     }
     if (/<head[^>]*>/i.test(c)) return c.replace(/<head[^>]*>/i, m => m + cab);
     if (/<html[^>]*>/i.test(c)) return c.replace(/<html[^>]*>/i, m => m + '<head>' + cab + '</head>');
@@ -271,7 +315,28 @@ const Web = {
       },
       src: code,
       salida: (w.__logs || []).join('\n'),
-      espera: ms => new Promise(r => w.setTimeout(r, ms || 0))
+      espera: ms => new Promise(r => w.setTimeout(r, ms || 0)),
+      pixel: (s, x, y) => {
+        const e = q(s);
+        if (!e || !e.getContext) return '';
+        try {
+          const p = e.getContext('2d').getImageData(x, y, 1, 1).data;
+          return p[3] === 0 ? 'transparente' : 'rgb(' + p[0] + ', ' + p[1] + ', ' + p[2] + ')';
+        } catch (err) {
+          return '';
+        }
+      },
+      escribir: (s, v) => {
+        const e = q(s);
+        if (!e) return false;
+        const proto = e.tagName === 'TEXTAREA' ? w.HTMLTextAreaElement.prototype : w.HTMLInputElement.prototype;
+        const d = Object.getOwnPropertyDescriptor(proto, 'value');
+        if (d && d.set) d.set.call(e, v);
+        else e.value = v;
+        e.dispatchEvent(new w.Event('input', { bubbles: true }));
+        e.dispatchEvent(new w.Event('change', { bubbles: true }));
+        return true;
+      }
     };
   },
   probar(code, tests, op) {
@@ -316,7 +381,7 @@ const Web = {
       f.srcdoc = this.documento(code, Object.assign({}, op, { simular: true }));
       f.onload = evaluar;
       document.body.appendChild(f);
-      setTimeout(evaluar, 3000);
+      setTimeout(evaluar, this.usaLibs(code, op).length || /<script[^>]+src=/i.test(String(code)) ? 15000 : 3000);
     });
   }
 };
@@ -324,7 +389,7 @@ const Web = {
 function previsualizar(f, code, op) {
   op = op || {};
   if (!f.getAttribute('sandbox')) f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
-  if (!f.getAttribute('allow')) f.setAttribute('allow', 'clipboard-read; clipboard-write');
+  f.setAttribute('allow', Web.PERMISOS);
   f.onload = () => {
     try {
       const h = f.contentDocument.documentElement.scrollHeight;

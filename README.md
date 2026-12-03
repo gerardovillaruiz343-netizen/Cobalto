@@ -10,10 +10,12 @@ Cobalto es una web para aprender a programar como si fuera un juego: un camino d
 
 ## Qué incluye
 
-- **4 cursos, 26 unidades, 129 lecciones y más de 570 ejercicios**, desde comentarios, variables y funciones hasta `()`, `{}`, `[]`, el DOM, clases, archivos y APIs del navegador.
+- **4 cursos, 31 unidades, 160 lecciones y más de 730 ejercicios**, desde comentarios, variables y funciones hasta `()`, `{}`, `[]`, el DOM, clases, archivos, APIs del navegador, Node.js y React.
 - **8 tipos de ejercicio**: explicaciones con ejemplo ejecutable, opción múltiple, completar huecos, escribir la respuesta, ordenar líneas, unir parejas, retos de código con pruebas automáticas y **terminal de Python**.
 - **Código real**: Python corre en el navegador con Pyodide (en un worker, con protección contra bucles infinitos), JavaScript en un worker aislado y HTML/CSS con vista previa en vivo.
 - **APIs del navegador** (unidad 8 de JavaScript): qué es una API, promesas con `async`/`await`, la [API del Portapapeles](https://developer.mozilla.org/es/docs/Web/API/Clipboard_API) para copiar y pegar, `localStorage` y la voz del navegador, con retos que se califican solos.
+- **JavaScript avanzado** (unidades 9 a 13): JSON y `fetch` con una API de práctica (`https://api.cobalto.test`) que funciona sin internet, `try/catch`, clases y herencia, `import`/`export`, `Map`, `Set`, fechas y temporizadores, canvas, geolocalización, notificaciones, cámara, librerías por CDN, npm, Node.js (archivos y servidores) y React con JSX y `useState`.
+- **Terminal de Node.js y npm** de práctica: `npm init`, `npm install`, `npm start`, `node app.js` y más, sin instalar nada.
 - **Axo IA**, un tutor que explica temas, revisa tu código (Python, JavaScript, HTML y CSS), te explica los errores y da pistas en tres niveles. También platica: entiende «¿quién eres?», «¿cómo estás?», «¿me ayudas?», te pone preguntas rápidas, adivinanzas y datos curiosos, te dice cómo vas y qué sigue, y si no entendiste te lo explica más fácil. **No hace proyectos ni da soluciones completas**: si le pides «créame una web completa», te ayuda a construirla paso a paso.
 - **Voces**: Axo lee las lecciones en voz alta. Usa audios de ElevenLabs cuando existen y, si no, la voz del navegador. Su boca se mueve mientras habla.
 - **Axo en 3D**, dibujado con un motor WebGL propio (sin librerías): 7 caras, 7 accesorios, animaciones, parpadeo y te sigue con la mirada. Si el dispositivo no soporta 3D, aparece la versión 2D.
@@ -61,7 +63,6 @@ js/util.js           utilidades
 js/sonido.js         efectos de sonido
 js/mascota.js        Axo en SVG (respaldo)
 js/axo3d.js          Axo en 3D con WebGL
-js/motor-js.js       ejecución de JavaScript
 js/ejecutor.js       Python (Pyodide), JavaScript y vista web
 js/editor.js         editor con colores y terminal
 js/cursos/*.js       lecciones de HTML, CSS, JavaScript y Python
@@ -70,8 +71,10 @@ js/voz-texto.js      convierte lecciones y código en texto para leer en voz alt
 js/voz.js            voz del navegador, audios y ElevenLabs
 js/ia-saber.js       temas que conoce Axo IA
 js/ia-charla.js      conversación de Axo IA: intenciones, retos, adivinanzas y datos
+js/jsx.js            convierte JSX en JavaScript para las lecciones de React
 js/ia.js             Axo IA: búsqueda, análisis de código, pistas y chat
 js/app.js            camino, lecciones, misiones, tienda y perfil
+js/motor-js.js       ejecuta JavaScript: API de práctica, módulos y Node.js simulado
 js/workers/          workers de Python, JavaScript y la IA avanzada
 herramientas/voces.mjs        generador de voces de ElevenLabs
 .github/workflows/voces.yml   botón para generar voces desde GitHub
@@ -79,4 +82,4 @@ herramientas/voces.mjs        generador de voces de ElevenLabs
 
 ## Créditos
 
-Íconos de [Lucide](https://lucide.dev), Python en el navegador con [Pyodide](https://pyodide.org), IA avanzada con [WebLLM](https://github.com/mlc-ai/web-llm) y voces opcionales de [ElevenLabs](https://elevenlabs.io).
+Íconos de [Lucide](https://lucide.dev), Python en el navegador con [Pyodide](https://pyodide.org), IA avanzada con [WebLLM](https://github.com/mlc-ai/web-llm), [React](https://react.dev), [canvas-confetti](https://github.com/catdad/canvas-confetti) y [Day.js](https://day.js.org) desde [jsDelivr](https://www.jsdelivr.com), y voces opcionales de [ElevenLabs](https://elevenlabs.io).
