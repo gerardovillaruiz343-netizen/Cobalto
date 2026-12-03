@@ -101,7 +101,7 @@ const EJEMPLOS = {
     { t: 'Temporizador', c: 'console.log("3...");\nsetTimeout(() => console.log("2..."), 400);\nsetTimeout(() => console.log("1..."), 800);\nsetTimeout(() => console.log("¡Despegue! 🚀"), 1200);\n' }
   ],
   web: [
-    { t: 'Tarjeta', html: '<div class="tarjeta">\n  <h1>Axo</h1>\n  <p>Aprendiendo a programar en Cobalto.</p>\n  <button>Seguir</button>\n</div>', css: 'body {\n  font-family: sans-serif;\n  background: #dbe6ff;\n  display: grid;\n  place-items: center;\n  min-height: 90vh;\n}\n.tarjeta {\n  background: white;\n  padding: 24px;\n  border-radius: 20px;\n  text-align: center;\n}\nbutton {\n  background: #1747d1;\n  color: white;\n  border: 0;\n  padding: 10px 20px;\n  border-radius: 12px;\n}', js: 'document.querySelector("button").addEventListener("click", () => {\n  alert("¡Gracias por seguirme!");\n});' },
+    { t: 'Tarjeta', html: '<div class="tarjeta">\n  <h1>Axo</h1>\n  <p>Aprendiendo a programar en Cobalto.</p>\n  <button>Seguir</button>\n</div>', css: 'body {\n  font-family: sans-serif;\n  background: #dbe6ff;\n  display: grid;\n  place-items: center;\n  min-height: 90vh;\n}\n.tarjeta {\n  background: white;\n  padding: 24px;\n  border-radius: 20px;\n  text-align: center;\n}\nbutton {\n  background: #1747d1;\n  color: white;\n  border: 0;\n  padding: 10px 20px;\n  border-radius: 12px;\n}', js: 'document.querySelector("button").addEventListener("click", () => {\n  document.querySelector("button").textContent = "¡Siguiendo! ✓";\n});' },
     { t: 'Contador', html: '<h1 id="n">0</h1>\n<button id="mas">+1</button>', css: 'body {\n  font-family: sans-serif;\n  text-align: center;\n}\nbutton {\n  font-size: 20px;\n  padding: 8px 20px;\n}', js: 'let n = 0;\ndocument.querySelector("#mas").addEventListener("click", () => {\n  n++;\n  document.querySelector("#n").textContent = n;\n  console.log("Clics:", n);\n});' },
     { t: 'Pelota animada', html: '<div class="pelota"></div>', css: '.pelota {\n  width: 60px;\n  height: 60px;\n  border-radius: 50%;\n  background: #1747d1;\n  animation: rebote 0.8s infinite alternate ease-in;\n}\n@keyframes rebote {\n  to { transform: translateY(120px); }\n}', js: '' }
   ]
@@ -456,11 +456,11 @@ function consejoDelDia() {
 function renderShell() {
   $('#app').innerHTML =
     '<div class="layout">' +
-    '<aside class="nav-lat"><a class="logo" href="#/aprender" aria-label="Cobalto, inicio">' + logoSvg(40) + '<span class="logo-txt">cobalto</span></a>' +
-    '<nav class="nav-lista" aria-label="Principal">' + NAV.map(n => '<a href="#/' + n.r + '" class="nav-it" data-r="' + n.r + '">' + ic(n.i) + '<span>' + n.t + '</span></a>').join('') + '</nav></aside>' +
+    '<aside class="nav-lat"><a class="logo" href="#aprender" aria-label="Cobalto, inicio">' + logoSvg(40) + '<span class="logo-txt">cobalto</span></a>' +
+    '<nav class="nav-lista" aria-label="Principal">' + NAV.map(n => '<a href="#' + n.r + '" class="nav-it" data-r="' + n.r + '">' + ic(n.i) + '<span>' + n.t + '</span></a>').join('') + '</nav></aside>' +
     '<div class="centro"><header class="barra" id="barra"></header><main class="vista" id="vista" tabindex="-1"></main></div>' +
     '<aside class="lat-der" id="latDer"></aside>' +
-    '<nav class="nav-inf" aria-label="Principal">' + NAV.filter(n => NAV_MOVIL.indexOf(n.r) >= 0).map(n => '<a href="#/' + n.r + '" class="nav-inf-it" data-r="' + n.r + '">' + ic(n.i) + '<span>' + n.t + '</span></a>').join('') + '</nav>' +
+    '<nav class="nav-inf" aria-label="Principal">' + NAV.filter(n => NAV_MOVIL.indexOf(n.r) >= 0).map(n => '<a href="#' + n.r + '" class="nav-inf-it" data-r="' + n.r + '">' + ic(n.i) + '<span>' + n.t + '</span></a>').join('') + '</nav>' +
     '</div>';
   $('#app').addEventListener('click', clickGlobal);
   $('#app').addEventListener('change', cambioGlobal);
@@ -477,8 +477,8 @@ function pintarBarra() {
     '<button class="chip-curso" data-act="cursos" style="' + estiloCurso(c) + '" aria-label="Cambiar de curso, ahora ' + c.nombre + '"><span class="badge-curso">' + ic(c.icono) + '</span><span class="chip-curso-nom">' + c.nombre + '</span>' + ic('chevron-down', 'ic-s') + '</button>' +
     '<div class="stats-sup">' +
     (boost ? '<span class="stat boost" title="Doble XP activo">' + ic('zap', 'lleno') + '<b>x2</b></span>' : '') +
-    '<a class="stat racha ' + (rachaHoy() ? 'viva' : '') + '" href="#/perfil" title="Días de racha">' + ic('flame', 'lleno') + '<b>' + st.racha + '</b></a>' +
-    '<a class="stat gemas" href="#/tienda" title="Gemas">' + ic('gem', 'lleno') + '<b>' + num(st.gemas) + '</b></a>' +
+    '<a class="stat racha ' + (rachaHoy() ? 'viva' : '') + '" href="#perfil" title="Días de racha">' + ic('flame', 'lleno') + '<b>' + st.racha + '</b></a>' +
+    '<a class="stat gemas" href="#tienda" title="Gemas">' + ic('gem', 'lleno') + '<b>' + num(st.gemas) + '</b></a>' +
     '<button class="stat corazones" data-act="corazones" title="Corazones">' + ic('heart', 'lleno') + '<b>' + (st.ajustes.ilimitado ? '∞' : st.corazones) + '</b></button>' +
     '</div>';
   iconos($('#barra'));
@@ -510,8 +510,8 @@ function pintarLateral() {
   const ms = misionesHoy();
   $('#latDer').innerHTML =
     '<section class="tarjeta lat-racha"><div class="lat-fila"><span class="llama-chica ' + (rachaHoy() ? 'viva' : '') + '">' + ic('flame', 'lleno') + '</span><div><b>' + st.racha + ' ' + (st.racha === 1 ? 'día' : 'días') + ' de racha</b><p>' + (rachaHoy() ? '¡Ya practicaste hoy!' : 'Completa una lección para mantenerla.') + '</p></div></div>' + semanaHtml() + '</section>' +
-    '<section class="tarjeta lat-meta"><div class="tarjeta-cab"><h3>Meta diaria</h3><a href="#/ajustes">Cambiar</a></div><div class="barra-prog"><span style="width:' + Math.min(100, xh / st.meta * 100) + '%"></span></div><p class="meta-txt"><b>' + xh + '</b> de ' + st.meta + ' XP hoy</p></section>' +
-    '<section class="tarjeta lat-mis"><div class="tarjeta-cab"><h3>Misiones de hoy</h3><a href="#/misiones">Ver todas</a></div>' + ms.lista.map(miniMision).join('') + '</section>' +
+    '<section class="tarjeta lat-meta"><div class="tarjeta-cab"><h3>Meta diaria</h3><a href="#ajustes">Cambiar</a></div><div class="barra-prog"><span style="width:' + Math.min(100, xh / st.meta * 100) + '%"></span></div><p class="meta-txt"><b>' + xh + '</b> de ' + st.meta + ' XP hoy</p></section>' +
+    '<section class="tarjeta lat-mis"><div class="tarjeta-cab"><h3>Misiones de hoy</h3><a href="#misiones">Ver todas</a></div>' + ms.lista.map(miniMision).join('') + '</section>' +
     '<section class="tarjeta lat-tip">' + axo({ tam: 64, animo: 'guino', acc: st.acc }) + '<p>' + esc(consejoDelDia()) + '</p></section>';
   iconos($('#latDer'));
 }
@@ -555,7 +555,7 @@ function render(op) {
 
 function irA(r) {
   if (rutaActual() === r) render();
-  else location.hash = '#/' + r;
+  else location.hash = '#' + r;
 }
 
 const VISTAS = {
@@ -739,7 +739,7 @@ function abrirCursos() {
         guardar();
         cerrar();
         if (rutaActual() === 'aprender') render({ alActual: true });
-        else location.hash = '#/aprender';
+        else location.hash = '#aprender';
       }
     }
   });
@@ -1116,7 +1116,7 @@ function vistaPerfil() {
   const fecha = new Date(st.creado).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
   const prec = st.stats.respuestas ? Math.round(st.stats.correctas / st.stats.respuestas * 100) : 0;
   const nLog = LOGROS.filter(l => st.logros[l.id]).length;
-  return '<section class="perfil-cab tarjeta"><div class="perfil-avatar">' + axo({ tam: 128, animo: 'feliz', acc: st.acc }) + '</div><div class="perfil-info"><h1>' + esc(st.nombre || 'Programador') + '</h1><p>Aprendiendo desde ' + esc(fecha) + '</p><div class="perfil-acc"><button class="btn blanco btn-sm" data-act="nombre">' + ic('pencil') + 'Nombre</button><a class="btn blanco btn-sm" href="#/tienda">' + ic('shirt') + 'Vestir a Axo</a></div></div></section>' +
+  return '<section class="perfil-cab tarjeta"><div class="perfil-avatar">' + axo({ tam: 128, animo: 'feliz', acc: st.acc }) + '</div><div class="perfil-info"><h1>' + esc(st.nombre || 'Programador') + '</h1><p>Aprendiendo desde ' + esc(fecha) + '</p><div class="perfil-acc"><button class="btn blanco btn-sm" data-act="nombre">' + ic('pencil') + 'Nombre</button><a class="btn blanco btn-sm" href="#tienda">' + ic('shirt') + 'Vestir a Axo</a></div></div></section>' +
     '<h2 class="subtit">Estadísticas</h2><div class="stats-grid">' +
     statTile('flame', 'fuego', st.racha, 'Días de racha') +
     statTile('zap', 'oro', num(st.xp), 'XP total') +
@@ -1170,7 +1170,9 @@ function vistaAjustes() {
 }
 
 function exportar() {
-  const blob = new Blob([JSON.stringify(App.st, null, 2)], { type: 'application/json' });
+  const json = JSON.stringify(App.st, null, 2);
+  copiarTexto(json);
+  const blob = new Blob([json], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'cobalto-progreso-' + hoy() + '.json';
@@ -1180,7 +1182,7 @@ function exportar() {
     URL.revokeObjectURL(a.href);
     a.remove();
   }, 500);
-  toast(ic('download') + ' Progreso descargado', 'info');
+  toast(ic('download') + ' Progreso descargado y copiado', 'info');
 }
 
 function importar(alTerminar) {
@@ -2203,7 +2205,7 @@ function terminarOnb(empezar) {
   document.body.classList.remove('en-leccion');
   App.onb = null;
   if (rutaActual() === 'aprender') render({ alActual: true });
-  else location.hash = '#/aprender';
+  else location.hash = '#aprender';
   if (empezar) {
     const n = nodoActual(st.curso);
     if (n && n.l) setTimeout(() => Lec.iniciar(n.tipo, { l: n.l, cid: n.l.cid }), 320);

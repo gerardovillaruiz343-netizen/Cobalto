@@ -1,6 +1,6 @@
 const BASES = [
-  'https://cdn.jsdelivr.net/npm/pyodide@0.26.4/',
-  'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'
+  'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/',
+  'https://cdn.jsdelivr.net/npm/pyodide@0.26.4/'
 ];
 
 const PRELUDIO = `
