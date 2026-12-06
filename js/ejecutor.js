@@ -11,12 +11,26 @@ const PISTAS_ERROR = {
   ValueError: 'Ese valor no sirve para esa operación, como int("hola").',
   AttributeError: 'Ese valor no tiene ese método o propiedad. Revisa cómo lo escribiste.',
   RangeError: 'Un valor quedó fuera del rango permitido.',
-  Tiempo: 'Revisa que cada bucle tenga una condición que en algún momento sea falsa.'
+  Tiempo: 'Revisa que cada bucle tenga una condición que en algún momento sea falsa.',
+  'Error de compilación': 'El compilador revisa todo antes de ejecutar. Corrige esa línea y vuelve a intentar.',
+  ArithmeticException: 'No se puede dividir un número entero entre cero.',
+  ArrayIndexOutOfBoundsException: 'Ese índice no existe: el primero es 0 y el último es tamaño - 1.',
+  IndexOutOfBoundsException: 'Ese índice no existe: el primero es 0 y el último es tamaño - 1.',
+  StringIndexOutOfBoundsException: 'Esa posición no existe en el texto: la primera es 0.',
+  NullPointerException: 'Usaste algo que vale null (está vacío). Dale un valor antes de usarlo.',
+  NumberFormatException: 'Ese texto no se puede convertir en número.',
+  InputMismatchException: 'La entrada no era del tipo que pediste (por ejemplo, letras en lugar de un número).',
+  NoSuchElementException: 'Pediste un elemento que no existe: la lista está vacía o ya no hay más entradas.',
+  StackOverflowError: 'Una función se llama a sí misma sin parar. Revisa el caso base.',
+  UnsupportedOperationException: 'Intentaste cambiar una colección que no se puede modificar (como List.of o listOf).',
+  IllegalArgumentException: 'Le pasaste un valor que no es válido a una función.',
+  IllegalStateException: 'El programa llegó a un estado que no debería pasar. Lee el mensaje.',
+  'Fatal error': 'Swift detuvo el programa. Suele ser un índice fuera de rango, un opcional vacío desenvuelto con ! o una división entre cero.'
 };
 
 function formatoError(er) {
   if (!er) return '';
-  return (er.linea ? 'Línea ' + er.linea + ' → ' : '') + er.tipo + ': ' + er.msg;
+  return (er.linea ? 'Línea ' + er.linea + ' → ' : '') + (er.texto || er.tipo + ': ' + er.msg);
 }
 
 function pistaError(er) {
@@ -203,13 +217,20 @@ const JsRun = {
       this.local(e);
     });
   },
+  lenguaje(lang, src, tests, op) {
+    op = op || {};
+    if (typeof Lenguajes === 'undefined' || !Lenguajes.compilar) return Promise.resolve({ tipo: 'fin', res: [], out: '', error: { tipo: 'Error', msg: 'El compilador de práctica no cargó. Recarga la página.', linea: null } });
+    const r = Lenguajes.compilar(src, lang, op.entradas || []);
+    if (r.error) return Promise.resolve({ tipo: 'fin', res: (tests || []).map(() => false), out: '', error: r.error, compilacion: true });
+    return this.correr(r.js, tests, Object.assign({}, op, { lang, src }));
+  },
   correr(code, tests, op) {
     op = op || {};
     const t2 = (tests || []).map(t => t.replace(/\bsrc\b/g, '__src'));
     return new Promise(res => {
       this.iniciar();
       const id = ++this.n;
-      const e = { res, alLog: op.alLog, msg: { id, code, tests: t2, espera: op.espera || 0, node: !!op.node, archivos: op.archivos || null, modulos: op.modulos || null, entrada: op.entrada || null, archivo: op.archivo || null, argv: op.argv || null, peticiones: op.peticiones || null } };
+      const e = { res, alLog: op.alLog, msg: { id, code, tests: t2, espera: op.espera || 0, node: !!op.node, archivos: op.archivos || null, modulos: op.modulos || null, entrada: op.entrada || null, archivo: op.archivo || null, argv: op.argv || null, peticiones: op.peticiones || null, lang: op.lang || null, src: op.src == null ? null : op.src } };
       if (this.sinWorker) {
         this.local(e);
         return;
@@ -285,7 +306,7 @@ const Web = {
   documento(code, op) {
     op = op || {};
     const c = String(code == null ? '' : code);
-    const cab = '<meta charset="utf-8">' + this.BASE + this.CONSOLA + this.ALMACEN + this.red() + (op.simular ? this.PORTAPAPELES + this.SENSORES : '');
+    const cab = '<meta charset="utf-8">' + this.BASE + this.CONSOLA + this.ALMACEN + this.red() + (op.simular || op.apis ? this.PORTAPAPELES + this.SENSORES : '') + (op.apis && typeof simuladorApis === 'function' ? '<script>(' + String(simuladorApis) + ')(window);<\/script>' : '');
     if (op.lang === 'css') {
       return '<!DOCTYPE html><html lang="es"><head>' + cab + '<style>' + c + '</style></head><body>' + (op.html || '') + '</body></html>';
     }

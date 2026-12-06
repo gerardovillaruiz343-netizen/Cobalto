@@ -76,7 +76,7 @@ const LOGROS = [
   { id: 'retos10', nombre: 'Manos al código', desc: 'Supera 10 retos de código', ico: 'code-xml', v: s => [s.stats.retos, 10] },
   { id: 'terminal25', nombre: 'Hacker de terminal', desc: 'Ejecuta código 25 veces', ico: 'terminal', v: s => [s.stats.ejecuciones, 25] },
   { id: 'prueba', nombre: 'Examen aprobado', desc: 'Aprueba una prueba de unidad', ico: 'medal', v: s => [Object.keys(s.pruebas).length, 1] },
-  { id: 'poliglota', nombre: 'Políglota', desc: 'Practica los 4 lenguajes', ico: 'globe', v: s => [Object.keys(s.stats.cursos).length, 4] },
+  { id: 'poliglota', nombre: 'Políglota', desc: 'Practica 4 cursos distintos', ico: 'globe', v: s => [Object.keys(s.stats.cursos).length, 4] },
   { id: 'u-html', nombre: 'Constructor web', desc: 'Termina la unidad 1 de HTML', ico: 'file-code', v: () => [unidadCompleta('html', 0) ? 1 : 0, 1] },
   { id: 'u-css', nombre: 'Diseñador', desc: 'Termina la unidad 1 de CSS', ico: 'palette', v: () => [unidadCompleta('css', 0) ? 1 : 0, 1] },
   { id: 'u-js', nombre: 'Mago de JavaScript', desc: 'Termina la unidad 1 de JavaScript', ico: 'braces', v: () => [unidadCompleta('js', 0) ? 1 : 0, 1] },
@@ -118,7 +118,7 @@ function estadoNuevo() {
     misiones: null, logros: {}, compras: [], acc: null, boostHasta: 0,
     stats: { lecciones: 0, correctas: 0, respuestas: 0, ejecuciones: 0, perfectas: 0, comboMax: 0, retos: 0, practicas: 0, segundos: 0, cursos: {}, madrugador: false, nocturno: false },
     ajustes: { sonido: true, volumen: 0.7, vibrar: true, oscuro, ilimitado: false, axo3d: true, voz: true, vozAuto: true, vozVel: 1, vozProv: 'navegador', ia: 'basica' },
-    lab: {}, onboard: false
+    lab: {}, onboard: false, animaciones: []
   };
 }
 
@@ -136,6 +136,7 @@ function cargarEstado() {
 
 function guardar() {
   try { localStorage.setItem(CLAVE, JSON.stringify(App.st)); } catch (e) {}
+  if (typeof Cuenta !== 'undefined') Cuenta.programar();
 }
 
 function aplicarTema() {
@@ -1007,7 +1008,7 @@ function cobrarMision(i) {
 
 function vistaChuleta() {
   const tab = App.chTab;
-  const tabs = [['simbolos', 'Símbolos', 'hash'], ['html', 'HTML', 'file-code'], ['css', 'CSS', 'palette'], ['js', 'JavaScript', 'braces'], ['py', 'Python', 'square-terminal']];
+  const tabs = [['simbolos', 'Símbolos', 'hash'], ['html', 'HTML', 'file-code'], ['css', 'CSS', 'palette'], ['js', 'JavaScript', 'braces'], ['py', 'Python', 'square-terminal'], ['java', 'Java', 'coffee'], ['kotlin', 'Kotlin', 'smartphone'], ['swift', 'Swift', 'app-window'], ['apis', 'APIs web', 'plug']].filter(t => t[0] === 'simbolos' || CHULETA[t[0]]);
   const lista = tab === 'simbolos' ? CHULETA.simbolos.map(simboloHtml).join('') : CHULETA[tab].map(e => entradaHtml(e, tab)).join('');
   return '<h1 class="tit-vista">Chuleta</h1><p class="sub-vista">Lo esencial de cada lenguaje en un vistazo, con ejemplos listos para copiar.</p>' +
     '<div class="tabs desliza" role="tablist">' + tabs.map(t => '<button class="tab' + (tab === t[0] ? ' activo' : '') + '" role="tab" aria-selected="' + (tab === t[0]) + '" data-act="chtab" data-t="' + t[0] + '">' + ic(t[2]) + t[1] + '</button>').join('') + '</div>' +
@@ -1016,7 +1017,7 @@ function vistaChuleta() {
 }
 
 function simboloHtml(s) {
-  const usos = ['html', 'css', 'js', 'py'].filter(k => s.u[k]);
+  const usos = ['html', 'css', 'js', 'py', 'java', 'kotlin', 'swift'].filter(k => s.u[k] && CURSOS[k]);
   return '<article class="ch-sim tarjeta" data-texto="' + esc(sinAcentos(s.s + ' ' + s.n + ' ' + usos.map(k => s.u[k]).join(' '))) + '"><div class="ch-glifo">' + esc(s.s) + '</div><div class="ch-sim-txt"><h3>' + esc(s.n) + '</h3><dl>' + usos.map(k => '<div class="ch-uso" style="' + estiloCurso(CURSOS[k]) + '"><dt>' + CURSOS[k].nombre + '</dt><dd class="md">' + md(s.u[k]) + '</dd></div>').join('') + '</dl></div></article>';
 }
 
@@ -1043,6 +1044,11 @@ function vistaTienda() {
     '<h2 class="subtit">Poderes</h2><div class="tienda-lista">' + TIENDA.map(it => {
       const extra = it.id === 'congelar' ? ' (tienes ' + st.congelados + ')' : it.id === 'boost' && Date.now() < st.boostHasta ? ' (activo ' + duracion(st.boostHasta - Date.now()) + ')' : '';
       return '<article class="item tarjeta"><span class="item-ic" style="--c:' + it.color + '">' + ic(it.ico, 'lleno') + '</span><div class="item-txt"><h3>' + esc(it.nombre) + '</h3><p>' + esc(it.desc + extra) + '</p></div><button class="btn btn-sm ' + (st.gemas >= it.precio ? 'oro' : 'blanco') + '" data-act="comprar" data-id="' + it.id + '">' + ic('gem', 'lleno') + it.precio + '</button></article>';
+    }).join('') + '</div>' +
+    '<h2 class="subtit">Animaciones de Axo</h2><div class="anim-tienda">' + Object.keys(AXO_ANIM).map(k => {
+      const a = AXO_ANIM[k];
+      const tiene = AxoAnim.tiene(k);
+      return '<article class="anim-card tarjeta' + (tiene ? ' usando' : '') + '"><div class="acc-prev">' + axo({ tam: 104, animo: 'feliz', acc: st.acc, anim: false, brazos: k === 'saludar' ? 'saluda' : null, pose: k === 'programar' ? 'laptop' : null }) + '</div><h3>' + ic(a.ico) + ' ' + esc(a.nombre) + '</h3><p>' + esc(a.desc) + '</p><div class="aj-botones"><button class="btn blanco btn-sm" data-act="verAnim" data-id="' + k + '">' + ic('play') + 'Ver</button>' + (tiene ? '<button class="btn btn-sm" data-act="verAnim" data-id="' + k + '">' + ic('sparkles') + 'Es tuya</button>' : '<button class="btn btn-sm ' + (st.gemas >= a.precio ? 'oro' : 'blanco') + '" data-act="comprarAnim" data-id="' + k + '">' + ic('gem', 'lleno') + a.precio + '</button>') + '</div></article>';
     }).join('') + '</div>' +
     '<h2 class="subtit">Accesorios para Axo</h2><div class="acc-grid">' + Object.keys(ACCESORIOS).map(k => {
       const a = ACCESORIOS[k];
@@ -1091,6 +1097,21 @@ function comprar(id) {
   render();
 }
 
+function comprarAnim(id) {
+  const st = App.st;
+  const a = AXO_ANIM[id];
+  if (!a) return;
+  st.animaciones = st.animaciones || [];
+  if (st.animaciones.indexOf(id) >= 0) return AxoAnim.jugar(id);
+  if (st.gemas < a.precio) return toast('Te faltan ' + (a.precio - st.gemas) + ' gemas', 'error');
+  st.gemas -= a.precio;
+  st.animaciones.push(id);
+  guardar();
+  Son.play('gema');
+  render();
+  setTimeout(() => AxoAnim.jugar(id), 250);
+}
+
 function statTile(icono, color, valor, etiqueta) {
   return '<div class="stat-tile tarjeta" style="--c:var(--' + color + ')"><span class="st-ic">' + ic(icono, 'lleno') + '</span><b>' + valor + '</b><small>' + etiqueta + '</small></div>';
 }
@@ -1121,7 +1142,7 @@ function vistaPerfil() {
   const fecha = new Date(st.creado).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
   const prec = st.stats.respuestas ? Math.round(st.stats.correctas / st.stats.respuestas * 100) : 0;
   const nLog = LOGROS.filter(l => st.logros[l.id]).length;
-  return '<section class="perfil-cab tarjeta"><div class="perfil-avatar">' + axo({ tam: 128, animo: 'feliz', acc: st.acc }) + '</div><div class="perfil-info"><h1>' + esc(st.nombre || 'Programador') + '</h1><p>Aprendiendo desde ' + esc(fecha) + '</p><div class="perfil-acc"><button class="btn blanco btn-sm" data-act="nombre">' + ic('pencil') + 'Nombre</button><a class="btn blanco btn-sm" href="#tienda">' + ic('shirt') + 'Vestir a Axo</a></div></div></section>' +
+  return '<section class="tarjeta cuenta-card' + (Cuenta.usuario ? ' ok' : '') + '" data-cuenta>' + Cuenta.html() + '</section><section class="perfil-cab tarjeta"><div class="perfil-avatar">' + axo({ tam: 128, animo: 'feliz', acc: st.acc }) + '</div><div class="perfil-info"><h1>' + esc(st.nombre || 'Programador') + '</h1><p>Aprendiendo desde ' + esc(fecha) + '</p><div class="perfil-acc"><button class="btn blanco btn-sm" data-act="nombre">' + ic('pencil') + 'Nombre</button><a class="btn blanco btn-sm" href="#tienda">' + ic('shirt') + 'Vestir a Axo</a></div>' + ((st.animaciones || []).length ? '<div class="perfil-anims">' + st.animaciones.filter(k => AXO_ANIM[k]).map(k => '<button class="btn btn-sm" data-act="verAnim" data-id="' + k + '">' + ic(AXO_ANIM[k].ico) + esc(AXO_ANIM[k].nombre) + '</button>').join('') + '</div>' : '') + '</div></section>' +
     '<h2 class="subtit">Estadísticas</h2><div class="stats-grid">' +
     statTile('flame', 'fuego', st.racha, 'Días de racha') +
     statTile('zap', 'oro', num(st.xp), 'XP total') +
@@ -1173,7 +1194,8 @@ function vistaAjustes() {
     ajustesVoz(a) +
     ajustesIA(a) +
     '<section class="tarjeta aj-grupo"><h2>Meta diaria</h2><div class="metas">' + [[10, 'Relajada'], [20, 'Normal'], [30, 'Seria'], [50, 'Intensa']].map(m => '<button class="meta-op' + (App.st.meta === m[0] ? ' activo' : '') + '" data-act="meta" data-v="' + m[0] + '"><b>' + m[1] + '</b><small>' + m[0] + ' XP al día</small></button>').join('') + '</div></section>' +
-    '<section class="tarjeta aj-grupo"><h2>Tu progreso</h2><p class="aj-nota">Se guarda en este navegador. Descárgalo para moverlo a otro dispositivo.</p><div class="aj-botones"><button class="btn blanco btn-sm" data-act="exportar">' + ic('download') + 'Descargar progreso</button><button class="btn blanco btn-sm" data-act="importar">' + ic('upload') + 'Cargar progreso</button><button class="btn rojo btn-sm" data-act="reiniciar">' + ic('trash-2') + 'Borrar todo</button></div></section>' +
+    '<section class="tarjeta aj-grupo"><h2>Tu cuenta</h2><div class="cuenta-card plana' + (Cuenta.usuario ? ' ok' : '') + '" data-cuenta>' + Cuenta.html() + '</div></section>' +
+    '<section class="tarjeta aj-grupo"><h2>Tu progreso</h2><p class="aj-nota">' + (Cuenta.usuario ? 'Se guarda en tu cuenta y en este navegador. También puedes descargar una copia.' : 'Se guarda en este navegador. Inicia sesión para guardarlo en la nube o descárgalo para moverlo.') + '</p><div class="aj-botones"><button class="btn blanco btn-sm" data-act="exportar">' + ic('download') + 'Descargar progreso</button><button class="btn blanco btn-sm" data-act="importar">' + ic('upload') + 'Cargar progreso</button><button class="btn rojo btn-sm" data-act="reiniciar">' + ic('trash-2') + 'Borrar todo</button></div></section>' +
     '<p class="creditos">' + logoSvg(22) + ' Cobalto. Hecho para aprender de verdad. Iconos de Lucide. Voces del navegador o de ElevenLabs.</p>';
 }
 
@@ -1335,12 +1357,18 @@ function clickGlobal(e) {
     render();
   } else if (a === 'cobrar') cobrarMision(+b.dataset.i);
   else if (a === 'comprar') comprar(b.dataset.id);
+  else if (a === 'verAnim') AxoAnim.jugar(b.dataset.id);
+  else if (a === 'comprarAnim') comprarAnim(b.dataset.id);
   else if (a === 'meta') {
     App.st.meta = +b.dataset.v;
     guardar();
     Son.play('tap');
     render();
-  } else if (a === 'exportar') exportar();
+  } else if (a === 'cuentaCrear') modalCuenta('crear');
+  else if (a === 'cuentaEntrar') modalCuenta('entrar');
+  else if (a === 'cuentaSalir') Cuenta.salir();
+  else if (a === 'cuentaSync') Cuenta.subir().then(ok => toast(ok ? ic('cloud') + 'Progreso guardado en tu cuenta.' : ic('triangle-alert') + esc(Cuenta.error), ok ? 'ok' : 'error', 3500));
+  else if (a === 'exportar') exportar();
   else if (a === 'importar') importar();
   else if (a === 'reiniciar') confirmarReinicio();
   else if (a === 'nombre') editarNombre();
@@ -1414,16 +1442,19 @@ const TIPOS = {
   info: {
     html(ej) {
       const web = ['html', 'css', 'web'].indexOf(ej.lang) >= 0 && ej.c && ej.ver !== false;
-      const correr = ej.c && (ej.lang === 'js' || ej.lang === 'py') && ej.run !== false;
+      const correr = ej.c && (ej.lang === 'js' || ej.lang === 'py' || esCompilado(ej.lang)) && ej.run !== false;
       return '<div class="info-cab">' + axo({ tam: 78, animo: 'feliz', acc: App.st.acc, habla: true }) + '<div class="burbuja"><h2>' + md(ej.h) + '</h2></div></div>' +
         (ej.p ? '<div class="info-txt md">' + md(ej.p) + '</div>' : '') +
         (ej.c ? bloque(ej.c, ej.lang) : '') +
-        (web ? '<div class="prev"><div class="prev-cab">' + ic('eye') + 'Resultado</div><iframe class="prev-frame" title="Resultado"></iframe></div>' : '') +
+        (web ? '<div class="prev"><div class="prev-cab">' + ic('eye') + 'Resultado</div><iframe class="prev-frame" title="Resultado"></iframe><pre class="salida prev-consola" hidden></pre></div>' : '') +
         (correr ? '<div class="info-run"><button class="btn blanco btn-sm" data-ej="correr">' + ic('play', 'lleno') + 'Ejecutar ejemplo</button>' + (ej.in ? '<span class="entradas">Entradas: ' + ej.in.map(x => '<code>' + esc(x) + '</code>').join(' ') + '</span>' : '') + '</div><pre class="salida" hidden></pre>' : '');
     },
     montar(caja, ej) {
       const f = $('.prev-frame', caja);
-      if (f) previsualizar(f, ej.c, opWeb(ej));
+      if (f) {
+        escucharConsola(f, $('.prev-consola', caja));
+        previsualizar(f, ej.c, opWeb(ej));
+      }
       const b = $('[data-ej="correr"]', caja);
       if (!b) return;
       b.addEventListener('click', async () => {
@@ -1432,7 +1463,7 @@ const TIPOS = {
         sal.textContent = ej.lang === 'py' && !Py.listo ? 'Preparando Python… solo tarda la primera vez.' : 'Ejecutando…';
         Son.play('run');
         b.disabled = true;
-        const r = ej.lang === 'py' ? await Py.run(ej.c, [], ej.in) : await JsRun.correr(ej.c, [], opJs(ej));
+        const r = await correrEj(ej, ej.c, []);
         b.disabled = false;
         pintarSalida(sal, r);
         sumarEjecucion();
@@ -1693,7 +1724,7 @@ const TIPOS = {
           sal.textContent = ej.lang === 'py' && !Py.listo ? 'Preparando Python… solo tarda la primera vez.' : 'Ejecutando…';
           Son.play('run');
           b.disabled = true;
-          const r = ej.lang === 'py' ? await Py.run(est.ed.valor, [], ej.in) : await JsRun.correr(est.ed.valor, [], opJs(ej));
+          const r = await correrEj(ej, est.ed.valor, []);
           b.disabled = false;
           est.ultimo = r;
           pintarSalida(sal, r);
@@ -1708,8 +1739,7 @@ const TIPOS = {
       const sal = $('.salida', caja);
       if (sal) sal.textContent = ej.lang === 'py' && !Py.listo ? 'Preparando Python… solo tarda la primera vez.' : 'Comprobando…';
       let r;
-      if (ej.lang === 'py') r = await Py.run(code, tests, ej.in);
-      else if (ej.lang === 'js') r = await JsRun.correr(code, tests, opJs(ej));
+      if (ej.lang === 'py' || ej.lang === 'js' || esCompilado(ej.lang)) r = await correrEj(ej, code, tests);
       else r = await Web.probar(code, tests, opWeb(ej));
       est.ultimo = r;
       if (sal) pintarSalida(sal, r);
@@ -1725,7 +1755,7 @@ const TIPOS = {
       if (!ok) {
         est.intentos = (est.intentos || 0) + 1;
         if (est.intentos >= 2) $('[data-ej="solucion"]', caja).hidden = false;
-        return { ok: false, suave: true, msg: r.error && r.error.tipo === 'Python' ? r.error.msg : r.error ? 'Tu código tiene un error. Revisa el mensaje en la salida.' : 'Casi: revisa los requisitos marcados en rojo.' };
+        return { ok: false, suave: true, msg: r.error && r.error.tipo === 'Python' ? r.error.msg : r.compilacion ? 'No compila: ' + (r.error.linea ? 'línea ' + r.error.linea + ', ' : '') + r.error.msg : r.error ? 'Tu código tiene un error. Revisa el mensaje en la salida.' : 'Casi: revisa los requisitos marcados en rojo.' };
       }
       return { ok: true };
     }
@@ -1799,12 +1829,40 @@ const TIPOS = {
   }
 };
 
+const COMPILADOS = ['java', 'kotlin', 'swift'];
+function esCompilado(l) {
+  return COMPILADOS.indexOf(l) >= 0;
+}
+
+function correrEj(ej, code, tests) {
+  if (ej.lang === 'py') return Py.run(code, tests, ej.in);
+  if (esCompilado(ej.lang)) return JsRun.lenguaje(ej.lang, code, tests, { entradas: ej.in || [] });
+  return JsRun.correr(code, tests, opJs(ej));
+}
+
 function opJs(ej, extra) {
   return Object.assign({ espera: ej.espera || (ej.node ? 120 : 0), node: !!ej.node, archivos: ej.archivos, modulos: ej.modulos, entrada: ej.entrada, archivo: ej.archivo, argv: ej.argv, peticiones: ej.peticiones }, extra || {});
 }
 
+function escucharConsola(f, pre) {
+  if (!f || !pre) return;
+  const oir = ev => {
+    if (!document.body.contains(f)) {
+      window.removeEventListener('message', oir);
+      return;
+    }
+    if (ev.source !== f.contentWindow || !ev.data || ev.data.cobalto !== 'log') return;
+    pre.hidden = false;
+    const l = document.createElement('div');
+    l.className = ev.data.nivel === 'error' ? 'sal-err' : '';
+    l.textContent = ev.data.s;
+    pre.appendChild(l);
+  };
+  window.addEventListener('message', oir);
+}
+
 function opWeb(ej, extra) {
-  return Object.assign({ lang: ej.lang, html: ej.html, css: ej.css, react: !!ej.react, libs: ej.libs }, extra || {});
+  return Object.assign({ lang: ej.lang, html: ej.html, css: ej.css, react: !!ej.react, libs: ej.libs, apis: ej.cid === 'apis' || !!ej.apis }, extra || {});
 }
 
 function pintarSalida(el, r) {
@@ -2321,7 +2379,7 @@ function pintarOnb() {
   const o = App.onb;
   const el = $('#onb');
   const pasos = [
-    () => '<div class="onb-hero">' + simbolosFlotantes() + axo({ tam: 196, animo: 'feliz', brazos: 'saluda' }) + '</div><h1 class="onb-marca">' + logoSvg(48) + '<span>cobalto</span></h1><p class="onb-lema">Aprende HTML, CSS, JavaScript y Python escribiendo código de verdad, un nivel a la vez.</p><div class="onb-acc"><button class="btn ancho grande" data-o="sig">Empezar</button><button class="btn fantasma ancho" data-o="importar">Ya tengo un progreso guardado</button></div>',
+    () => '<div class="onb-hero">' + simbolosFlotantes() + axo({ tam: 196, animo: 'feliz', brazos: 'saluda' }) + '</div><h1 class="onb-marca">' + logoSvg(48) + '<span>cobalto</span></h1><p class="onb-lema">Aprende HTML, CSS, JavaScript y Python escribiendo código de verdad, un nivel a la vez.</p><div class="onb-acc"><button class="btn ancho grande" data-o="sig">Empezar</button><button class="btn blanco ancho" data-o="cuenta">' + ic('log-in') + 'Ya tengo cuenta</button><button class="btn fantasma ancho" data-o="importar">Cargar un archivo de progreso</button></div>',
     () => '<div class="onb-axo">' + axo({ tam: 120, animo: 'guino' }) + '<div class="burbuja"><h2>¡Hola! Soy Axo, tu guía. ¿Cómo te llamas?</h2></div></div><input class="campo grande" id="onbNombre" maxlength="24" placeholder="Tu nombre" value="' + esc(o.nombre) + '" autocomplete="given-name"><button class="btn ancho grande" data-o="sig">Continuar</button>',
     () => '<div class="onb-axo">' + axo({ tam: 110, animo: 'feliz' }) + '<div class="burbuja"><h2>' + (o.nombre ? esc(o.nombre) + ', ¿qué' : '¿Qué') + ' quieres aprender primero?</h2></div></div><div class="onb-cursos">' + Object.values(CURSOS).map(c => '<button class="onb-curso' + (o.curso === c.id ? ' sel' : '') + '" data-o="curso" data-c="' + c.id + '" style="' + estiloCurso(c) + '"><span class="badge-curso grande">' + ic(c.icono) + '</span><b>' + c.nombre + '</b><small>' + esc(c.lema) + '</small></button>').join('') + '</div><p class="onb-nota">Puedes cambiar de curso cuando quieras: tu avance en cada uno se guarda.</p><button class="btn ancho grande" data-o="sig">Continuar</button>',
     () => '<div class="onb-axo">' + axo({ tam: 110, animo: 'pensando' }) + '<div class="burbuja"><h2>¿Cuánto quieres practicar cada día?</h2></div></div><div class="onb-metas">' + [[10, 'Relajada', '5 min al día'], [20, 'Normal', '10 min al día'], [30, 'Seria', '15 min al día'], [50, 'Intensa', '20 min o más']].map(m => '<button class="meta-op' + (o.meta === m[0] ? ' activo' : '') + '" data-o="meta" data-v="' + m[0] + '"><b>' + m[1] + '</b><small>' + m[2] + '</small><span>' + m[0] + ' XP</span></button>').join('') + '</div><button class="btn ancho grande" data-o="sig">Continuar</button>',
@@ -2384,12 +2442,333 @@ function clickOnb(e) {
     $$('.meta-op', $('#onb')).forEach(x => x.classList.toggle('activo', x === b));
   } else if (a === 'fin') terminarOnb(true);
   else if (a === 'explorar') terminarOnb(false);
+  else if (a === 'cuenta') modalCuenta('entrar');
   else if (a === 'importar') importar(() => {
     const el = $('#onb');
     if (el) el.remove();
     document.body.classList.remove('en-leccion');
     App.onb = null;
   });
+}
+
+function normalizarEstado(s) {
+  const st = Object.assign(estadoNuevo(), s || {});
+  st.stats = Object.assign(estadoNuevo().stats, (s && s.stats) || {});
+  st.ajustes = Object.assign(estadoNuevo().ajustes, (s && s.ajustes) || {});
+  if (!CURSOS[st.curso]) st.curso = 'html';
+  return st;
+}
+
+function mezclarDatos(a, b) {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    const vistos = new Set();
+    return a.concat(b).filter(x => {
+      const k = JSON.stringify(x);
+      if (vistos.has(k)) return false;
+      vistos.add(k);
+      return true;
+    });
+  }
+  if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+    const r = {};
+    new Set(Object.keys(a).concat(Object.keys(b))).forEach(k => {
+      r[k] = k in a ? (k in b ? mezclarDatos(a[k], b[k]) : a[k]) : b[k];
+    });
+    return r;
+  }
+  if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
+  if (typeof a === 'boolean' && typeof b === 'boolean') return a || b;
+  return a !== undefined && a !== null && a !== '' ? a : b;
+}
+
+function fusionarEstado(local, nube) {
+  const r = mezclarDatos(local, nube);
+  ['ajustes', 'corazones', 'corRecarga', 'boostHasta', 'misiones', 'curso', 'meta', 'lab'].forEach(k => {
+    if (local[k] !== undefined) r[k] = local[k];
+  });
+  r.acc = local.acc || nube.acc || null;
+  r.anim = local.anim || nube.anim || null;
+  r.creado = Math.min(local.creado || Date.now(), nube.creado || Date.now());
+  const ul = local.ultimoDia || '';
+  const un = nube.ultimoDia || '';
+  r.ultimoDia = un > ul ? un : ul;
+  r.racha = un > ul ? nube.racha || 0 : local.racha || 0;
+  r.dias = Array.from(new Set([].concat(local.dias || [], nube.dias || []))).sort();
+  r.nombre = local.nombre || nube.nombre || '';
+  return r;
+}
+
+function mensajeNube(e) {
+  const c = (e && e.code) || '';
+  const M = {
+    'auth/invalid-email': 'Ese correo no parece válido. Revísalo.',
+    'auth/missing-email': 'Escribe tu correo.',
+    'auth/missing-password': 'Escribe tu contraseña.',
+    'auth/weak-password': 'La contraseña necesita al menos 6 caracteres.',
+    'auth/email-already-in-use': 'Ya hay una cuenta con ese correo. Inicia sesión.',
+    'auth/invalid-credential': 'El correo o la contraseña no coinciden.',
+    'auth/invalid-login-credentials': 'El correo o la contraseña no coinciden.',
+    'auth/wrong-password': 'La contraseña no es correcta.',
+    'auth/user-not-found': 'No hay ninguna cuenta con ese correo.',
+    'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
+    'auth/network-request-failed': 'No hay conexión. Revisa tu internet.',
+    'auth/popup-closed-by-user': 'Cerraste la ventana de Google antes de terminar.',
+    'auth/cancelled-popup-request': 'Cerraste la ventana de Google antes de terminar.',
+    'auth/unauthorized-domain': 'Este sitio todavía no puede entrar con Google. Por ahora usa tu correo.',
+    'auth/operation-not-allowed': 'Ese método para entrar todavía no está activado.',
+    'auth/user-disabled': 'Esta cuenta está desactivada.',
+    'auth/requires-recent-login': 'Por seguridad, vuelve a iniciar sesión y repite la acción.',
+    'permission-denied': 'La base de datos no dejó guardar tu progreso. Revisa las reglas de Firestore.',
+    unavailable: 'Sin conexión: tu progreso se subirá cuando vuelvas a tener internet.'
+  };
+  return M[c] || 'No se pudo conectar con tu cuenta. Inténtalo otra vez.';
+}
+
+function haceRato(t) {
+  const s = Math.round((Date.now() - t) / 1000);
+  if (s < 10) return 'justo ahora';
+  if (s < 60) return 'hace ' + s + ' s';
+  const m = Math.round(s / 60);
+  if (m < 60) return 'hace ' + m + ' min';
+  return 'hace ' + Math.round(m / 60) + ' h';
+}
+
+const Cuenta = {
+  usuario: null,
+  sync: 0,
+  ocupado: false,
+  error: '',
+  t: null,
+  disponible() {
+    return !!(window.Nube && Nube.disponible);
+  },
+  init() {
+    window.addEventListener('cobalto:cuenta', e => this.cambio(e.detail));
+    window.addEventListener('cobalto:nube', () => this.pintar());
+    window.addEventListener('cobalto:cuenta-error', e => toast(ic('triangle-alert') + esc(mensajeNube(e.detail)), 'error', 5000));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && this.t) {
+        clearTimeout(this.t);
+        this.t = null;
+        this.subir();
+      }
+    });
+    if (window.Nube && Nube.listo && Nube.disponible) this.cambio(Nube.usuario);
+  },
+  async cambio(u) {
+    const antes = this.usuario;
+    this.usuario = u || null;
+    if (!u || (antes && antes.uid === u.uid)) {
+      this.pintar();
+      return;
+    }
+    this.ocupado = true;
+    this.pintar();
+    try {
+      const doc = await Nube.leer(u.uid);
+      let nube = null;
+      if (doc && doc.datos) {
+        try { nube = JSON.parse(doc.datos); } catch (e) { nube = null; }
+      }
+      const local = App.st;
+      const vacio = !local.xp && !Object.keys(local.hechas || {}).length;
+      let final;
+      let msg;
+      if (!nube) {
+        final = local;
+        msg = vacio ? 'Cuenta lista. Tu progreso se guardará en la nube.' : 'Listo: tu progreso se guardó en tu cuenta.';
+      } else if (local.cuenta && local.cuenta !== u.uid) {
+        final = Object.assign({}, nube, { ajustes: local.ajustes });
+        msg = 'Cargamos el progreso de tu cuenta.';
+      } else if (vacio) {
+        final = Object.assign({}, nube, { ajustes: local.ajustes });
+        msg = '¡Hola de nuevo! Cargamos tu progreso.';
+      } else {
+        final = fusionarEstado(local, nube);
+        msg = 'Juntamos tu progreso de este dispositivo con el de tu cuenta.';
+      }
+      final.cuenta = u.uid;
+      if (!final.nombre && u.nombre) final.nombre = u.nombre.split(' ')[0].slice(0, 24);
+      final.onboard = true;
+      App.st = normalizarEstado(final);
+      try { localStorage.setItem(CLAVE, JSON.stringify(App.st)); } catch (e) {}
+      const onb = $('#onb');
+      if (onb) {
+        onb.remove();
+        document.body.classList.remove('en-leccion');
+        App.onb = null;
+      }
+      await this.subir();
+      aplicarTema();
+      revisarRacha();
+      misionesHoy();
+      if (!Lec.s) render({ alActual: true });
+      toast(ic('cloud') + esc(msg), 'ok', 4200);
+    } catch (e) {
+      this.error = mensajeNube(e);
+      toast(ic('triangle-alert') + esc(this.error), 'error', 5000);
+    } finally {
+      this.ocupado = false;
+      this.pintar();
+    }
+  },
+  programar() {
+    if (!this.usuario || !this.disponible()) return;
+    clearTimeout(this.t);
+    this.t = setTimeout(() => {
+      this.t = null;
+      this.subir();
+    }, 2500);
+  },
+  async subir() {
+    if (!this.usuario || !this.disponible()) return false;
+    const st = App.st;
+    try {
+      await Nube.escribir(this.usuario.uid, { datos: JSON.stringify(st), xp: st.xp || 0, nombre: st.nombre || '', racha: st.racha || 0, version: 1 });
+      this.sync = Date.now();
+      this.error = '';
+      this.pintar();
+      return true;
+    } catch (e) {
+      this.error = mensajeNube(e);
+      this.pintar();
+      return false;
+    }
+  },
+  salir() {
+    modal('<div class="modal-axo">' + axo({ tam: 100, animo: 'pensando', acc: App.st.acc }) + '</div><h2 class="modal-tit">¿Cerrar sesión?</h2><p class="modal-txt">Tu progreso queda guardado en tu cuenta. En este dispositivo empezarás de cero hasta que vuelvas a entrar.</p><div class="modal-acciones"><button class="btn blanco" data-m="no">Cancelar</button><button class="btn" data-m="si">Cerrar sesión</button></div>', {
+      acciones: {
+        no: c => c(),
+        si: async c => {
+          c();
+          clearTimeout(this.t);
+          this.t = null;
+          await this.subir();
+          try { await Nube.salir(); } catch (e) {}
+          const nuevo = estadoNuevo();
+          nuevo.onboard = true;
+          nuevo.ajustes = App.st.ajustes;
+          App.st = nuevo;
+          try { localStorage.setItem(CLAVE, JSON.stringify(App.st)); } catch (e) {}
+          render({ alActual: true });
+          toast(ic('log-out') + 'Sesión cerrada.', 'ok', 3000);
+        }
+      }
+    });
+  },
+  html() {
+    const u = this.usuario;
+    if (!this.disponible()) {
+      const cargando = !(window.Nube && Nube.listo);
+      return '<div class="cuenta-ic">' + ic('cloud-off') + '</div><div class="cuenta-txt"><b>' + (cargando ? 'Conectando con la nube…' : 'Cuentas sin conexión') + '</b><small>' + (cargando ? 'Un momento.' : 'Para iniciar sesión necesitas internet. Tu progreso sigue guardado en este dispositivo.') + '</small></div>';
+    }
+    if (!u) return '<div class="cuenta-ic">' + ic('cloud-off') + '</div><div class="cuenta-txt"><b>Tu progreso solo está en este dispositivo</b><small>Crea una cuenta para no perderlo y seguir en cualquier lugar. Lo que ya llevas se sube solo.</small></div><div class="cuenta-acc"><button class="btn btn-sm" data-act="cuentaCrear">' + ic('user-plus') + 'Crear cuenta</button><button class="btn blanco btn-sm" data-act="cuentaEntrar">' + ic('log-in') + 'Iniciar sesión</button></div>';
+    const estado = this.ocupado ? 'Guardando…' : this.error ? this.error : this.sync ? 'Guardado ' + haceRato(this.sync) : 'Conectado';
+    const foto = u.foto ? '<img src="' + esc(u.foto) + '" alt="" referrerpolicy="no-referrer">' : ic('cloud');
+    return '<div class="cuenta-ic' + (u.foto ? ' foto' : '') + '">' + foto + '</div><div class="cuenta-txt"><b>' + esc(u.nombre || App.st.nombre || 'Tu cuenta') + '</b><small>' + esc(u.correo || '') + '</small><small class="cuenta-estado' + (this.error ? ' mal' : '') + '">' + esc(estado) + '</small></div><div class="cuenta-acc"><button class="btn blanco btn-sm" data-act="cuentaSync">' + ic('cloud-upload') + 'Guardar ahora</button><button class="btn blanco btn-sm" data-act="cuentaSalir">' + ic('log-out') + 'Cerrar sesión</button></div>';
+  },
+  pintar() {
+    $$('[data-cuenta]').forEach(el => {
+      el.innerHTML = this.html();
+      el.classList.toggle('ok', !!this.usuario);
+      iconos(el);
+    });
+  }
+};
+
+function modalCuenta(modo) {
+  if (!Cuenta.disponible()) {
+    toast(ic('cloud-off') + 'Para iniciar sesión necesitas internet. Revisa tu conexión.', 'error', 4000);
+    return;
+  }
+  let m = modo === 'entrar' ? 'entrar' : 'crear';
+  let ventana = null;
+  const cuerpo = () => '<div class="cuenta-modal"><div class="cuenta-modal-axo">' + axo({ tam: 92, animo: 'feliz', acc: App.st.acc }) + '</div><h2 class="modal-tit">' + (m === 'crear' ? 'Guarda tu progreso' : 'Inicia sesión') + '</h2><p class="modal-txt">' + (m === 'crear' ? 'Con una cuenta tu avance se guarda en la nube y lo ves en cualquier dispositivo. Lo que ya llevas se sube solo.' : 'Tu progreso de la cuenta se junta con el que tengas en este dispositivo.') + '</p>' +
+    '<button class="btn blanco ancho cuenta-google" data-m="google" type="button">' + ic('log-in') + 'Continuar con Google</button><div class="cuenta-o"><span>o con tu correo</span></div>' +
+    '<form class="cuenta-form" novalidate>' + (m === 'crear' ? '<label class="campo-aj"><span>Tu nombre</span><input class="campo" name="nombre" maxlength="24" autocomplete="given-name" value="' + esc(App.st.nombre || '') + '"></label>' : '') +
+    '<label class="campo-aj"><span>Correo</span><input class="campo" name="correo" type="email" inputmode="email" autocomplete="email" required></label><label class="campo-aj"><span>Contraseña</span><input class="campo" name="clave" type="password" minlength="6" autocomplete="' + (m === 'crear' ? 'new-password' : 'current-password') + '" required>' + (m === 'crear' ? '<small class="campo-ayuda">Mínimo 6 caracteres.</small>' : '') + '</label>' +
+    '<p class="cuenta-error" role="alert" aria-live="polite"></p><button class="btn ancho" type="submit">' + (m === 'crear' ? 'Crear cuenta' : 'Entrar') + '</button></form>' +
+    (m === 'entrar' ? '<button class="link-btn" data-m="olvide" type="button">¿Olvidaste tu contraseña?</button>' : '') +
+    '<p class="cuenta-cambio">' + (m === 'crear' ? '¿Ya tienes cuenta? <button class="link-btn" data-m="cambiar" type="button">Inicia sesión</button>' : '¿Aún no tienes cuenta? <button class="link-btn" data-m="cambiar" type="button">Crea una</button>') + '</p></div>';
+  const error = t => {
+    const e = ventana && $('.cuenta-error', ventana.el);
+    if (e) e.textContent = t || '';
+  };
+  const ocupar = si => {
+    if (!ventana) return;
+    $$('button, input', ventana.el).forEach(b => { b.disabled = si; });
+    ventana.el.classList.toggle('ocupado', si);
+  };
+  const montar = () => {
+    const caja = $('.modal', ventana.el) || ventana.el;
+    const cont = $('.cuenta-modal', caja);
+    if (cont) cont.outerHTML = cuerpo();
+    iconos(ventana.el);
+    const f = $('.cuenta-form', ventana.el);
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const d = new FormData(f);
+      const correo = String(d.get('correo') || '').trim();
+      const clave = String(d.get('clave') || '');
+      const nombre = String(d.get('nombre') || '').trim().slice(0, 24);
+      if (!correo) return error('Escribe tu correo.');
+      if (clave.length < 6) return error('La contraseña necesita al menos 6 caracteres.');
+      error('');
+      ocupar(true);
+      try {
+        if (m === 'crear') {
+          if (nombre) {
+            App.st.nombre = nombre;
+            guardar();
+          }
+          await Nube.crearCuenta(correo, clave, nombre);
+        } else await Nube.entrarCorreo(correo, clave);
+        ventana.cerrar();
+      } catch (e) {
+        ocupar(false);
+        error(mensajeNube(e));
+      }
+    });
+    const pc = $('input[name="' + (m === 'crear' ? 'nombre' : 'correo') + '"]', ventana.el);
+    if (pc) setTimeout(() => pc.focus(), 60);
+  };
+  ventana = modal(cuerpo(), {
+    acciones: {
+      google: async () => {
+        error('');
+        ocupar(true);
+        try {
+          await Nube.entrarGoogle();
+          ventana.cerrar();
+        } catch (e) {
+          ocupar(false);
+          error(mensajeNube(e));
+        }
+      },
+      cambiar: () => {
+        m = m === 'crear' ? 'entrar' : 'crear';
+        montar();
+      },
+      olvide: async () => {
+        const c = $('input[name="correo"]', ventana.el);
+        const correo = c ? c.value.trim() : '';
+        if (!correo) {
+          error('Escribe tu correo arriba y vuelve a tocar «¿Olvidaste tu contraseña?».');
+          if (c) c.focus();
+          return;
+        }
+        try {
+          await Nube.recuperar(correo);
+          error('');
+          toast(ic('mail') + 'Te mandamos un correo para cambiar tu contraseña.', 'ok', 5000);
+        } catch (e) {
+          error(mensajeNube(e));
+        }
+      }
+    }
+  });
+  ventana.el.classList.add('modal-cuenta');
+  montar();
 }
 
 function iniciarApp() {
@@ -2402,6 +2781,7 @@ function iniciarApp() {
   renderShell();
   render();
   IA.montar();
+  Cuenta.init();
   window.addEventListener('hashchange', () => render());
   if (!App.st.onboard) onboarding();
   setInterval(() => {

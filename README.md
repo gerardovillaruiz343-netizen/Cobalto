@@ -4,7 +4,7 @@
 
 <h1 align="center">Cobalto</h1>
 
-<p align="center">Aprende <b>HTML, CSS, JavaScript y Python</b> por niveles, escribiendo código de verdad.</p>
+<p align="center">Aprende <b>HTML, CSS, JavaScript, Python, Java, Kotlin, Swift y 152 APIs web</b> por niveles, escribiendo código de verdad.</p>
 
 Cobalto es una web para aprender a programar como si fuera un juego: un camino de niveles, explicaciones cortas, ejercicios variados y retos donde escribes y ejecutas código real. Te acompaña **Axo**, un ajolote azul en 3D que te habla, te enseña y te da pistas.
 
@@ -12,6 +12,10 @@ Cobalto es una web para aprender a programar como si fuera un juego: un camino d
 
 - **4 cursos, 31 unidades, 160 lecciones y más de 730 ejercicios**, desde comentarios, variables y funciones hasta `()`, `{}`, `[]`, el DOM, clases, archivos, APIs del navegador, Node.js y React.
 - **8 tipos de ejercicio**: explicaciones con ejemplo ejecutable, opción múltiple, completar huecos, escribir la respuesta, ordenar líneas, unir parejas, retos de código con pruebas automáticas y **terminal de Python**.
+- **Java, Kotlin y Swift**: cursos para apps de Android y Apple con un compilador de práctica propio que revisa tipos y muestra errores en español antes de ejecutar.
+- **APIs web**: 152 APIs del navegador en 9 unidades (DOM, eventos, red, almacenamiento, multimedia, sensores, gráficos, rendimiento, seguridad e IA) con aparatos simulados para practicar.
+- **Cuenta con Firebase**: entra con correo o Google y tu progreso se guarda en la nube. Si ya tenías avances, se suben solos a tu cuenta.
+- **Animaciones de Axo** en la tienda: Saludar y Programar en su editor, compradas con gemas.
 - **Código real**: Python corre en el navegador con Pyodide (en un worker, con protección contra bucles infinitos), JavaScript en un worker aislado y HTML/CSS con vista previa en vivo.
 - **APIs del navegador** (unidad 8 de JavaScript): qué es una API, promesas con `async`/`await`, la [API del Portapapeles](https://developer.mozilla.org/es/docs/Web/API/Clipboard_API) para copiar y pegar, `localStorage` y la voz del navegador, con retos que se califican solos.
 - **JavaScript avanzado** (unidades 9 a 13): JSON y `fetch` con una API de práctica (`https://api.cobalto.test`) que funciona sin internet, `try/catch`, clases y herencia, `import`/`export`, `Map`, `Set`, fechas y temporizadores, canvas, geolocalización, notificaciones, cámara, librerías por CDN, npm, Node.js (archivos y servidores) y React con JSX y `useState`.
@@ -34,6 +38,12 @@ Es un sitio estático, no necesita instalación ni servidor propio.
 2. **En tu computadora**: abre una terminal en la carpeta y ejecuta `python3 -m http.server`, luego visita `http://localhost:8000`.
 
 El progreso se guarda en el navegador y se puede descargar o cargar desde *Ajustes*.
+
+## Configurar Firebase
+
+1. En la consola de Firebase → Authentication activa **Correo/contraseña** y **Google**.
+2. En Authentication → Configuración → Dominios autorizados agrega tu dominio de GitHub Pages.
+3. En Firestore → Reglas pega el contenido de `firestore.rules`.
 
 ## Axo IA
 
@@ -65,7 +75,10 @@ js/mascota.js        Axo en SVG (respaldo)
 js/axo3d.js          Axo en 3D con WebGL
 js/ejecutor.js       Python (Pyodide), JavaScript y vista web
 js/editor.js         editor con colores y terminal
-js/cursos/*.js       lecciones de HTML, CSS, JavaScript y Python
+js/cursos/*.js       lecciones de HTML, CSS, JavaScript, Python, Java, Kotlin, Swift y APIs web
+js/lenguajes*.js     compilador de práctica de Java, Kotlin y Swift
+js/apis-sim.js       aparatos simulados para el curso de APIs
+js/nube.js           cuenta y progreso con Firebase
 js/chuleta.js        referencia rápida
 js/voz-texto.js      convierte lecciones y código en texto para leer en voz alta
 js/voz.js            voz del navegador, audios y ElevenLabs

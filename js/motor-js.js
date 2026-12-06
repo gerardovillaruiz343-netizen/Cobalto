@@ -411,10 +411,15 @@ async function ejecutarJs(m, enviar) {
     if (tieneModulos(codigo)) codigo = desmodular(codigo);
     const cuerpo = codigo + '\n;return function () { var __salida = __logs.join("\\n"); return __tests.map(function (__t) { try { return !!eval(__t); } catch (__e) { return false; } }); };';
     const nombres = ['console', '__tests', '__logs', '__src', '__mod', '__def', '__modulo'].concat(nodo ? ['require', 'module', 'exports', 'process', '__dirname', '__filename'] : []);
-    const valores = [consola, m.tests || [], logs, m.code, mods.mod, mods.def, mods.principal].concat(nodo ? [mods.mod, mods.principal, mods.principal.exports, nodo.process, nodo.casa, nodo.casa + '/' + String(m.archivo || 'app.js').replace(/^\.\//, '')] : []);
+    const valores = [consola, m.tests || [], logs, m.src != null ? m.src : m.code, mods.mod, mods.def, mods.principal].concat(nodo ? [mods.mod, mods.principal, mods.principal.exports, nodo.process, nodo.casa, nodo.casa + '/' + String(m.archivo || 'app.js').replace(/^\.\//, '')] : []);
     evaluar = new Function(...nombres, cuerpo)(...valores);
   } catch (e) {
-    if (!(e && e.__salir)) error = { tipo: (e && e.name) || 'Error', msg: (e && e.message) || String(e), linea: lineaJs(e, 2) };
+    if (m.lang && typeof __L !== 'undefined') {
+      if (!(e && e.__salir)) {
+        const r = __L.reporte(e);
+        error = { tipo: r.tipo, msg: r.msg, texto: r.texto, linea: r.linea };
+      }
+    } else if (!(e && e.__salir)) error = { tipo: (e && e.name) || 'Error', msg: (e && e.message) || String(e), linea: lineaJs(e, 2) };
   }
   if (m.espera) await new Promise(r => setTimeout(r, m.espera));
   if (m.espera && G && G.removeEventListener) G.removeEventListener('unhandledrejection', rechazo);

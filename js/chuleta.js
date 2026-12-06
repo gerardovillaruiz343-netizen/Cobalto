@@ -131,5 +131,51 @@ const CHULETA = {
     { s: 'import', n: 'Módulos', d: 'Carga herramientas extra.', c: 'import math\nprint(math.sqrt(16))' },
     { s: 'class', n: 'Clases', d: '`__init__` crea el objeto y `self` es el propio objeto.', c: 'class Perro:\n    def __init__(self, nombre):\n        self.nombre = nombre' },
     { s: 'with open()', n: 'Archivos', d: '`"r"` para leer, `"w"` para escribir y `"a"` para agregar.', c: 'with open("notas.txt", "w") as f:\n    f.write("Hola")' }
+  ],
+  java: [
+    { s: 'main', n: 'Punto de inicio', d: 'Todo programa vive en una clase y empieza en `main`.', c: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hola");\n    }\n}' },
+    { s: 'int double String', n: 'Tipos', d: 'Cada variable tiene un tipo fijo. Las instrucciones terminan con `;`.', c: 'int edad = 15;\ndouble precio = 9.5;\nString nombre = "Ana";\nboolean listo = true;' },
+    { s: '7 / 2', n: 'División entera', d: 'Dos `int` dan un `int`. Usa un `double` para tener decimales.', c: 'System.out.println(7 / 2);\nSystem.out.println(7 / 2.0);' },
+    { s: 'if / switch', n: 'Decisiones', d: 'La condición va entre paréntesis. `switch` con `->` no necesita `break`.', c: 'if (edad >= 18) {\n    System.out.println("Adulto");\n} else {\n    System.out.println("Joven");\n}' },
+    { s: 'for', n: 'Ciclos', d: '`for (inicio; condición; paso)` o for-each `for (int x : arreglo)`.', c: 'for (int i = 0; i < 3; i++) {\n    System.out.println(i);\n}' },
+    { s: 'int[]', n: 'Arreglos', d: 'Tamaño fijo. `a.length` sin paréntesis.', c: 'int[] notas = {90, 80, 70};\nSystem.out.println(notas[0] + " " + notas.length);' },
+    { s: '.equals()', n: 'Comparar textos', d: 'Los String se comparan con `.equals()`, no con `==`.', c: 'if (nombre.equals("Ana")) {\n    System.out.println("Hola, Ana");\n}' },
+    { s: 'static', n: 'Métodos', d: 'Tipo de retorno, nombre y parámetros con tipo. `void` no regresa nada.', c: 'static int doble(int x) {\n    return x * 2;\n}' },
+    { s: 'class', n: 'Clases', d: 'Atributos, constructor con el mismo nombre de la clase y `this`.', c: 'class Perro {\n    String nombre;\n    Perro(String nombre) {\n        this.nombre = nombre;\n    }\n}' },
+    { s: 'extends', n: 'Herencia', d: '`super(...)` llama al constructor del padre y `@Override` reemplaza métodos.', c: 'class Gato extends Animal {\n    @Override\n    String sonido() { return "Miau"; }\n}' },
+    { s: 'ArrayList', n: 'Listas', d: '`add`, `get`, `set`, `remove`, `size()`.', c: 'ArrayList<String> l = new ArrayList<>();\nl.add("pan");\nSystem.out.println(l.size());' },
+    { s: 'HashMap', n: 'Mapas', d: 'Clave → valor: `put`, `get`, `getOrDefault`, `containsKey`.', c: 'HashMap<String, Integer> m = new HashMap<>();\nm.put("Ana", 15);\nSystem.out.println(m.get("Ana"));' },
+    { s: 'try / catch', n: 'Excepciones', d: 'Atrapa errores para que el programa siga.', c: 'try {\n    int x = 10 / 0;\n} catch (ArithmeticException e) {\n    System.out.println("Error");\n}' }
+  ],
+  kotlin: [
+    { s: 'fun main()', n: 'Punto de inicio', d: 'El programa empieza en `main`. No necesitas `;`.', c: 'fun main() {\n    println("Hola")\n}' },
+    { s: 'val / var', n: 'Variables', d: '`val` no cambia, `var` sí. El tipo se adivina o se escribe con `:`.', c: 'val nombre = "Ana"\nvar puntos: Int = 10\npuntos += 5' },
+    { s: '"$x"', n: 'Plantillas', d: '`$variable` o `${expresión}` dentro del texto.', c: 'println("Hola, $nombre. Tienes ${edad + 1}")' },
+    { s: 'when', n: 'when', d: 'Compara con valores, rangos (`in`) y tipos (`is`). También regresa valores.', c: 'val r = when (n) {\n    0 -> "cero"\n    in 1..9 -> "chico"\n    else -> "grande"\n}' },
+    { s: '1..5', n: 'Rangos', d: '`..` incluye el final, `until` no, `downTo` va hacia atrás, `step` salta.', c: 'for (i in 1..5 step 2) println(i)' },
+    { s: 'String?', n: 'Null safety', d: 'Solo los tipos con `?` aceptan null. `?.` llamada segura, `?:` valor por defecto.', c: 'val t: String? = null\nprintln(t?.length ?: 0)' },
+    { s: 'fun', n: 'Funciones', d: 'Parámetros con tipo, valores por defecto y argumentos con nombre.', c: 'fun saludar(nombre: String, veces: Int = 1) = "Hola $nombre ".repeat(veces)' },
+    { s: '{ it }', n: 'Lambdas', d: 'Funciones entre llaves. Con un parámetro se llama `it`.', c: 'val dobles = listOf(1, 2, 3).map { it * 2 }' },
+    { s: 'listOf', n: 'Listas', d: '`listOf` es de solo lectura; `mutableListOf` se puede cambiar.', c: 'val l = mutableListOf(1, 2)\nl.add(3)\nprintln(l.filter { it > 1 })' },
+    { s: 'mapOf', n: 'Mapas', d: 'Pares con `to`. `mapa[clave]` puede dar null.', c: 'val m = mapOf("a" to 1, "b" to 2)\nprintln(m["a"])' },
+    { s: 'data class', n: 'Clases de datos', d: 'Incluye `toString`, `equals` y `copy`.', c: 'data class Libro(val titulo: String, val paginas: Int)' },
+    { s: 'open / override', n: 'Herencia', d: 'Las clases son cerradas: el padre necesita `open`.', c: 'open class Animal { open fun sonido() = "..." }\nclass Gato : Animal() { override fun sonido() = "Miau" }' },
+    { s: '@Composable', n: 'Jetpack Compose', d: 'La interfaz de Android moderna se escribe con funciones de Kotlin.', c: '@Composable\nfun Saludo(nombre: String) {\n    Text("Hola, $nombre")\n}' }
+  ],
+  swift: [
+    { s: 'print()', n: 'Mostrar', d: 'El código se ejecuta de arriba hacia abajo, sin `main` ni `;`.', c: 'print("Hola")\nprint("A", "B", separator: "-")' },
+    { s: 'let / var', n: 'Constantes y variables', d: '`let` no cambia, `var` sí.', c: 'let nombre = "Ana"\nvar puntos: Int = 10\npuntos += 5' },
+    { s: '"\\( )"', n: 'Interpolación', d: 'Mete valores dentro del texto con `\\( )`.', c: 'print("Hola, \\(nombre). Tienes \\(edad + 1)")' },
+    { s: 'Double(x)', n: 'Convertir tipos', d: 'Swift no mezcla Int y Double: conviértelos.', c: 'let total = precio * Double(cantidad)' },
+    { s: 'if / switch', n: 'Decisiones', d: 'Sin paréntesis y con llaves. `switch` debe cubrir todos los casos.', c: 'switch nota {\ncase 90...100: print("A")\ndefault: print("Otro")\n}' },
+    { s: '1...5', n: 'Rangos', d: '`...` incluye el final, `..<` no. Swift no tiene `i++`.', c: 'for i in 0..<3 {\n    print(i)\n}' },
+    { s: 'func', n: 'Funciones', d: 'Los parámetros tienen etiqueta. `_` la omite. El retorno va después de `->`.', c: 'func sumar(_ a: Int, _ b: Int) -> Int {\n    return a + b\n}' },
+    { s: 'Int?', n: 'Opcionales', d: 'Pueden ser `nil`. Desenvuelve con `if let`, `guard let` o `??`.', c: 'if let n = Int("42") {\n    print(n + 1)\n}' },
+    { s: '{ $0 }', n: 'Closures', d: 'Funciones sin nombre. `$0` es el primer parámetro.', c: 'let dobles = [1, 2, 3].map { $0 * 2 }' },
+    { s: '[String: Int]', n: 'Diccionarios', d: '`dic[clave]` da un opcional. Para contar: `dic[k, default: 0] += 1`.', c: 'var edades = ["Ana": 15]\nedades["Leo"] = 16\nprint(edades["Ana"] ?? 0)' },
+    { s: 'struct', n: 'Structs', d: 'Se copian al asignarlos. Los métodos que cambian datos son `mutating`.', c: 'struct Punto {\n    var x = 0\n    mutating func mover() { x += 1 }\n}' },
+    { s: 'protocol', n: 'Protocolos', d: 'Un contrato que los tipos cumplen.', c: 'protocol Figura {\n    func area() -> Double\n}' },
+    { s: 'do / try / catch', n: 'Errores', d: '`throws` marca funciones que fallan y `try` las llama.', c: 'do {\n    try guardar()\n} catch {\n    print("Error: \\(error)")\n}' },
+    { s: 'View', n: 'SwiftUI', d: 'Las pantallas de iPhone se describen con structs que cumplen `View`.', c: 'struct ContentView: View {\n    var body: some View {\n        Text("Hola")\n    }\n}' }
   ]
 };

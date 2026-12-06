@@ -1,4 +1,4 @@
-importScripts('../motor-js.js');
+importScripts('../motor-js.js', '../lenguajes-rt.js');
 instalarApiPractica(self);
 
 self.onmessage = ev => {

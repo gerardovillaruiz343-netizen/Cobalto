@@ -62,6 +62,9 @@ const IA = (() => {
   }
 
   function lenguajeDe(qn) {
+    if (/\bkotlin\b/.test(qn)) return 'kotlin';
+    if (/\bswift\b|swiftui|\bios\b|iphone/.test(qn)) return 'swift';
+    if (/\bjava\b(?!script)/.test(qn)) return 'java';
     if (/\bpython\b|\bpy\b/.test(qn)) return 'py';
     if (/\bjavascript\b|\bjs\b/.test(qn)) return 'js';
     if (/\bcss\b/.test(qn)) return 'css';
@@ -69,7 +72,8 @@ const IA = (() => {
     return null;
   }
 
-  const NOMBRE_LANG = { py: 'Python', js: 'JavaScript', html: 'HTML', css: 'CSS', web: 'JavaScript', gen: 'programación' };
+  const NOMBRE_LANG = { py: 'Python', js: 'JavaScript', html: 'HTML', css: 'CSS', web: 'JavaScript', java: 'Java', kotlin: 'Kotlin', swift: 'Swift', apis: 'APIs web', gen: 'programación' };
+  const COMPILADOS_IA = ['java', 'kotlin', 'swift'];
 
   function construir() {
     if (S.idx) return S.idx;
@@ -97,7 +101,7 @@ const IA = (() => {
       });
     }
     if (typeof CHULETA !== 'undefined') {
-      ['html', 'css', 'js', 'py'].forEach(lang => (CHULETA[lang] || []).forEach(e => agregar({ tipo: 'chuleta', id: lang + ':' + e.s, lang, tit: e.n, claves: e.s, cuerpo: e.d || '', ej: e.c || '', peso: 0.95 })));
+      ['html', 'css', 'js', 'py', 'java', 'kotlin', 'swift'].forEach(lang => (CHULETA[lang] || []).forEach(e => agregar({ tipo: 'chuleta', id: lang + ':' + e.s, lang, tit: e.n, claves: e.s, cuerpo: e.d || '', ej: e.c || '', peso: 0.95 })));
     }
     const df = {};
     docs.forEach(d => Object.keys(d.tf).forEach(t => { df[t] = (df[t] || 0) + 1; }));
@@ -584,6 +588,9 @@ const IA = (() => {
 
   function detectarLang(code, pista) {
     const c = String(code || '');
+    if (/\bpublic\s+class\b|System\.out\.print|public\s+static\s+void\s+main/.test(c)) return 'java';
+    if (/\bfun\s+\w+\s*\(|\bval\s+\w+\s*=|println\s*\(".*\$/.test(c) && !/;\s*$/m.test(c)) return 'kotlin';
+    if (/\bfunc\s+\w+\s*\(|\\\(|\bguard\s+let\b|\bif\s+let\b/.test(c)) return 'swift';
     if (/<\/?[a-zA-Z][\w-]*[\s>]/.test(c) && !/^\s*(def|function|const|let|var|import)\b/m.test(c)) return 'html';
     if (/^\s*[.#]?[a-zA-Z][\w-]*(\s*[,>+~ ]\s*[.#]?[\w-]+)*\s*\{[\s\S]*:[\s\S]*\}/m.test(c) && !/function|=>|console\.|\b(const|let)\b/.test(c)) return 'css';
     if (/\bdef\s+\w+\s*\(|\bprint\s*\(|\belif\b|\bimport\s+\w+$|:\s*\n\s{2,}\S|\bTrue\b|\bFalse\b|\bNone\b|\binput\s*\(/m.test(c) && !/console\.|function\s|=>|;\s*$/m.test(c)) return 'py';
@@ -595,6 +602,11 @@ const IA = (() => {
     const l = lang === 'web' ? 'js' : lang || detectarLang(code);
     if (!String(code || '').trim()) return [];
     if (l === 'py') return anaPy(code);
+    if (COMPILADOS_IA.indexOf(l) >= 0) {
+      if (typeof Lenguajes === 'undefined' || !Lenguajes.compilar) return [];
+      const r = Lenguajes.compilar(code, l, []);
+      return r.error && !r.error.interno ? [{ l: r.error.linea || 1, m: r.error.msg, p: 'Corrige esa línea: el compilador de ' + NOMBRE_LANG[l] + ' revisa todo antes de ejecutar.' }] : [];
+    }
     if (l === 'js') {
       let c = String(code);
       if (typeof transformarJSX === 'function' && /<\/?[A-Za-z>]/.test(c) && /\bReact|\breturn\s*\(?\s*<|render\s*\(\s*</.test(c)) {
@@ -854,7 +866,7 @@ const IA = (() => {
 
   function extraerCodigo(q) {
     const f = String(q).match(/```(\w*)\n?([\s\S]*?)```/);
-    if (f) return { c: f[2].replace(/\n$/, ''), lang: { python: 'py', py: 'py', js: 'js', javascript: 'js', html: 'html', css: 'css' }[f[1].toLowerCase()] || null };
+    if (f) return { c: f[2].replace(/\n$/, ''), lang: { python: 'py', py: 'py', js: 'js', javascript: 'js', html: 'html', css: 'css', java: 'java', kotlin: 'kotlin', kt: 'kotlin', swift: 'swift' }[f[1].toLowerCase()] || null };
     const lineas = String(q).split('\n');
     const cod = lineas.filter(l => /[{}();<>=]|^\s{2,}\S|^\s*(def|for|if|while|print|console|let|const|function|import|return)\b/.test(l));
     if (lineas.length >= 2 && cod.length >= Math.max(1, Math.ceil(lineas.length * 0.5))) return { c: lineas.join('\n'), lang: null };
@@ -924,6 +936,10 @@ const IA = (() => {
       if (!codigo.trim()) return null;
       if (lang === 'py' && typeof Py !== 'undefined' && Py.listo) {
         const r = await Promise.race([Py.run(codigo, [], ctx.ej && ctx.ej.in), new Promise(res => setTimeout(() => res(null), 4000))]);
+        return r && r.error ? r.error : null;
+      }
+      if (COMPILADOS_IA.indexOf(lang) >= 0 && typeof JsRun !== 'undefined' && JsRun.lenguaje) {
+        const r = await Promise.race([JsRun.lenguaje(lang, codigo, [], { entradas: (ctx.ej && ctx.ej.in) || [] }), new Promise(res => setTimeout(() => res(null), 4000))]);
         return r && r.error ? r.error : null;
       }
       if (lang === 'js' && typeof JsRun !== 'undefined' && (!ctx.ej || ctx.ej.lang === 'js')) {
@@ -1338,7 +1354,7 @@ const IA = (() => {
     const v = new Set();
     const meter = t => palabras(t).forEach(w => { if (w.length > 2 && !charla.has(w)) v.add(w); });
     (typeof IA_TEMAS !== 'undefined' ? IA_TEMAS : []).forEach(t => meter(t[2] + ' ' + t[3].replace(/\|/g, ' ')));
-    if (typeof CHULETA !== 'undefined') ['html', 'css', 'js', 'py'].forEach(l => (CHULETA[l] || []).forEach(e => meter(e.n + ' ' + e.s)));
+    if (typeof CHULETA !== 'undefined') ['html', 'css', 'js', 'py', 'java', 'kotlin', 'swift'].forEach(l => (CHULETA[l] || []).forEach(e => meter(e.n + ' ' + e.s)));
     ['html', 'css', 'javascript', 'python', 'codigo', 'programar', 'programacion', 'funcion', 'variable', 'bucle', 'lista', 'etiqueta', 'error', 'consola', 'terminal', 'portapapeles', 'api'].forEach(w => v.add(raiz(w)));
     S.vocab = v;
     return v;
