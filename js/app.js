@@ -1367,6 +1367,7 @@ function clickGlobal(e) {
   } else if (a === 'cuentaCrear') modalCuenta('crear');
   else if (a === 'cuentaEntrar') modalCuenta('entrar');
   else if (a === 'cuentaSalir') Cuenta.salir();
+  else if (a === 'cuentaVincular') Nube.vincularGoogle().then(() => toast(ic('link') + 'Google vinculado. Ya puedes entrar con Google o con tu contraseña.', 'ok', 4500)).catch(e => { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast(ic('triangle-alert') + esc(mensajeNube(e)), 'error', 4500); });
   else if (a === 'cuentaSync') Cuenta.subir().then(ok => toast(ok ? ic('cloud') + 'Progreso guardado en tu cuenta.' : ic('triangle-alert') + esc(Cuenta.error), ok ? 'ok' : 'error', 3500));
   else if (a === 'exportar') exportar();
   else if (a === 'importar') importar();
@@ -2512,6 +2513,8 @@ function mensajeNube(e) {
     'auth/user-not-found': 'No hay ninguna cuenta con ese correo.',
     'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
     'auth/network-request-failed': 'No hay conexión. Revisa tu internet.',
+    'auth/credential-already-in-use': 'Esa cuenta de Google ya está usada en otra cuenta de Cobalto.',
+    'auth/provider-already-linked': 'Tu cuenta de Google ya está vinculada.',
     'auth/popup-closed-by-user': 'Cerraste la ventana de Google antes de terminar.',
     'auth/cancelled-popup-request': 'Cerraste la ventana de Google antes de terminar.',
     'auth/unauthorized-domain': 'Este sitio todavía no puede entrar con Google. Por ahora usa tu correo.',
@@ -2665,7 +2668,7 @@ const Cuenta = {
     if (!u) return '<div class="cuenta-ic">' + ic('cloud-off') + '</div><div class="cuenta-txt"><b>Tu progreso solo está en este dispositivo</b><small>Crea una cuenta para no perderlo y seguir en cualquier lugar. Lo que ya llevas se sube solo.</small></div><div class="cuenta-acc"><button class="btn btn-sm" data-act="cuentaCrear">' + ic('user-plus') + 'Crear cuenta</button><button class="btn blanco btn-sm" data-act="cuentaEntrar">' + ic('log-in') + 'Iniciar sesión</button></div>';
     const estado = this.ocupado ? 'Guardando…' : this.error ? this.error : this.sync ? 'Guardado ' + haceRato(this.sync) : 'Conectado';
     const foto = u.foto ? '<img src="' + esc(u.foto) + '" alt="" referrerpolicy="no-referrer">' : ic('cloud');
-    return '<div class="cuenta-ic' + (u.foto ? ' foto' : '') + '">' + foto + '</div><div class="cuenta-txt"><b>' + esc(u.nombre || App.st.nombre || 'Tu cuenta') + '</b><small>' + esc(u.correo || '') + '</small><small class="cuenta-estado' + (this.error ? ' mal' : '') + '">' + esc(estado) + '</small></div><div class="cuenta-acc"><button class="btn blanco btn-sm" data-act="cuentaSync">' + ic('cloud-upload') + 'Guardar ahora</button><button class="btn blanco btn-sm" data-act="cuentaSalir">' + ic('log-out') + 'Cerrar sesión</button></div>';
+    return '<div class="cuenta-ic' + (u.foto ? ' foto' : '') + '">' + foto + '</div><div class="cuenta-txt"><b>' + esc(u.nombre || App.st.nombre || 'Tu cuenta') + '</b><small>' + esc(u.correo || '') + '</small><small class="cuenta-estado' + (this.error ? ' mal' : '') + '">' + esc(estado) + '</small></div><div class="cuenta-acc">' + ((u.proveedores || []).indexOf('google.com') < 0 ? '<button class="btn blanco btn-sm" data-act="cuentaVincular">' + ic('link') + 'Vincular Google</button>' : '') + '<button class="btn blanco btn-sm" data-act="cuentaSync">' + ic('cloud-upload') + 'Guardar ahora</button><button class="btn blanco btn-sm" data-act="cuentaSalir">' + ic('log-out') + 'Cerrar sesión</button></div>';
   },
   pintar() {
     $$('[data-cuenta]').forEach(el => {
@@ -2683,11 +2686,12 @@ function modalCuenta(modo) {
   }
   let m = modo === 'entrar' ? 'entrar' : 'crear';
   let ventana = null;
-  const cuerpo = () => '<div class="cuenta-modal"><div class="cuenta-modal-axo">' + axo({ tam: 92, animo: 'feliz', acc: App.st.acc }) + '</div><h2 class="modal-tit">' + (m === 'crear' ? 'Guarda tu progreso' : 'Inicia sesión') + '</h2><p class="modal-txt">' + (m === 'crear' ? 'Con una cuenta tu avance se guarda en la nube y lo ves en cualquier dispositivo. Lo que ya llevas se sube solo.' : 'Tu progreso de la cuenta se junta con el que tengas en este dispositivo.') + '</p>' +
-    '<button class="btn blanco ancho cuenta-google" data-m="google" type="button">' + ic('log-in') + 'Continuar con Google</button><div class="cuenta-o"><span>o con tu correo</span></div>' +
+  let vinculo = '';
+  const cuerpo = () => '<div class="cuenta-modal"><div class="cuenta-modal-axo">' + axo({ tam: 92, animo: 'feliz', acc: App.st.acc }) + '</div><h2 class="modal-tit">' + (vinculo ? 'Vincula tu Google' : m === 'crear' ? 'Guarda tu progreso' : 'Inicia sesión') + '</h2><p class="modal-txt">' + (vinculo ? 'Ya tienes una cuenta con ' + esc(vinculo) + '. Escribe tu contraseña una vez y desde ahora podrás entrar también con Google.' : m === 'crear' ? 'Con una cuenta tu avance se guarda en la nube y lo ves en cualquier dispositivo. Lo que ya llevas se sube solo.' : 'Tu progreso de la cuenta se junta con el que tengas en este dispositivo.') + '</p>' +
+    (vinculo ? '' : '<button class="btn blanco ancho cuenta-google" data-m="google" type="button">' + ic('log-in') + 'Continuar con Google</button><div class="cuenta-o"><span>o con tu correo</span></div>') +
     '<form class="cuenta-form" novalidate>' + (m === 'crear' ? '<label class="campo-aj"><span>Tu nombre</span><input class="campo" name="nombre" maxlength="24" autocomplete="given-name" value="' + esc(App.st.nombre || '') + '"></label>' : '') +
-    '<label class="campo-aj"><span>Correo</span><input class="campo" name="correo" type="email" inputmode="email" autocomplete="email" required></label><label class="campo-aj"><span>Contraseña</span><input class="campo" name="clave" type="password" minlength="6" autocomplete="' + (m === 'crear' ? 'new-password' : 'current-password') + '" required>' + (m === 'crear' ? '<small class="campo-ayuda">Mínimo 6 caracteres.</small>' : '') + '</label>' +
-    '<p class="cuenta-error" role="alert" aria-live="polite"></p><button class="btn ancho" type="submit">' + (m === 'crear' ? 'Crear cuenta' : 'Entrar') + '</button></form>' +
+    '<label class="campo-aj"><span>Correo</span><input class="campo" name="correo" type="email" inputmode="email" autocomplete="email" value="' + esc(vinculo) + '"' + (vinculo ? ' readonly' : '') + ' required></label><label class="campo-aj"><span>Contraseña</span><input class="campo" name="clave" type="password" minlength="6" autocomplete="' + (m === 'crear' ? 'new-password' : 'current-password') + '" required>' + (m === 'crear' ? '<small class="campo-ayuda">Mínimo 6 caracteres.</small>' : '') + '</label>' +
+    '<p class="cuenta-error" role="alert" aria-live="polite"></p><button class="btn ancho" type="submit">' + (vinculo ? 'Entrar y vincular Google' : m === 'crear' ? 'Crear cuenta' : 'Entrar') + '</button></form>' +
     (m === 'entrar' ? '<button class="link-btn" data-m="olvide" type="button">¿Olvidaste tu contraseña?</button>' : '') +
     '<p class="cuenta-cambio">' + (m === 'crear' ? '¿Ya tienes cuenta? <button class="link-btn" data-m="cambiar" type="button">Inicia sesión</button>' : '¿Aún no tienes cuenta? <button class="link-btn" data-m="cambiar" type="button">Crea una</button>') + '</p></div>';
   const error = t => {
@@ -2722,8 +2726,10 @@ function modalCuenta(modo) {
             guardar();
           }
           await Nube.crearCuenta(correo, clave, nombre);
-        } else await Nube.entrarCorreo(correo, clave);
+        } else if (vinculo) await Nube.entrarYVincular(correo, clave);
+        else await Nube.entrarCorreo(correo, clave);
         ventana.cerrar();
+        if (vinculo) toast(ic('link') + 'Google vinculado. Ya puedes entrar con Google o con tu contraseña.', 'ok', 4500);
       } catch (e) {
         ocupar(false);
         error(mensajeNube(e));
@@ -2741,11 +2747,20 @@ function modalCuenta(modo) {
           await Nube.entrarGoogle();
           ventana.cerrar();
         } catch (e) {
+          if (e && e.code === 'cobalto/vincular') {
+            m = 'entrar';
+            vinculo = e.correo || '';
+            ocupar(false);
+            montar();
+            return;
+          }
           ocupar(false);
           error(mensajeNube(e));
         }
       },
       cambiar: () => {
+        vinculo = '';
+        Nube.cancelarVinculo();
         m = m === 'crear' ? 'entrar' : 'crear';
         montar();
       },
