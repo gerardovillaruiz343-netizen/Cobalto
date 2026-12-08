@@ -62,6 +62,11 @@ const IA = (() => {
   }
 
   function lenguajeDe(qn) {
+    if (/\bluau\b|\blua\b|\broblox\b/.test(qn)) return 'luau';
+    if (/c#|c sharp|\bcsharp\b|\bunity\b|\.net\b/.test(qn)) return 'csharp';
+    if (/c\+\+|\bcpp\b/.test(qn)) return 'cpp';
+    if (/\b(en|lenguaje|de) c\b(?![+#])/.test(qn)) return 'c';
+    if (/\bsql\b|\bselect\b.*\bfrom\b/.test(qn)) return 'sql';
     if (/\bkotlin\b/.test(qn)) return 'kotlin';
     if (/\bswift\b|swiftui|\bios\b|iphone/.test(qn)) return 'swift';
     if (/\bjava\b(?!script)/.test(qn)) return 'java';
@@ -72,8 +77,8 @@ const IA = (() => {
     return null;
   }
 
-  const NOMBRE_LANG = { py: 'Python', js: 'JavaScript', html: 'HTML', css: 'CSS', web: 'JavaScript', java: 'Java', kotlin: 'Kotlin', swift: 'Swift', apis: 'APIs web', gen: 'programación' };
-  const COMPILADOS_IA = ['java', 'kotlin', 'swift'];
+  const NOMBRE_LANG = { py: 'Python', js: 'JavaScript', html: 'HTML', css: 'CSS', web: 'JavaScript', java: 'Java', kotlin: 'Kotlin', swift: 'Swift', luau: 'Luau', c: 'C', cpp: 'C++', csharp: 'C#', sql: 'SQL', apis: 'APIs web', webs: 'Webs', gen: 'programación' };
+  const COMPILADOS_IA = ['java', 'kotlin', 'swift', 'luau', 'c', 'cpp', 'csharp'];
 
   function construir() {
     if (S.idx) return S.idx;
@@ -101,7 +106,7 @@ const IA = (() => {
       });
     }
     if (typeof CHULETA !== 'undefined') {
-      ['html', 'css', 'js', 'py', 'java', 'kotlin', 'swift'].forEach(lang => (CHULETA[lang] || []).forEach(e => agregar({ tipo: 'chuleta', id: lang + ':' + e.s, lang, tit: e.n, claves: e.s, cuerpo: e.d || '', ej: e.c || '', peso: 0.95 })));
+      ['html', 'css', 'js', 'py', 'java', 'kotlin', 'swift', 'luau', 'c', 'cpp', 'csharp', 'sql'].forEach(lang => (CHULETA[lang] || []).forEach(e => agregar({ tipo: 'chuleta', id: lang + ':' + e.s, lang, tit: e.n, claves: e.s, cuerpo: e.d || '', ej: e.c || '', peso: 0.95 })));
     }
     const df = {};
     docs.forEach(d => Object.keys(d.tf).forEach(t => { df[t] = (df[t] || 0) + 1; }));
@@ -588,6 +593,11 @@ const IA = (() => {
 
   function detectarLang(code, pista) {
     const c = String(code || '');
+    if (/^\s*(SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM|CREATE\s+TABLE)\b/im.test(c) && !/[{}]|=>/.test(c)) return 'sql';
+    if (/#include\s*<(iostream|vector|string|map|fstream)>|\bstd::|\bcout\s*<</.test(c)) return 'cpp';
+    if (/#include\s*<\w+\.h>|\bprintf\s*\(/.test(c) && !/Console\./.test(c)) return 'c';
+    if (/Console\.(Write|Read)|\busing\s+System|\bnamespace\s+\w+\s*[{;]|\bstatic\s+void\s+Main/.test(c)) return 'csharp';
+    if (/\blocal\s+\w+|\bend\s*$|:Connect\(|game:GetService|\bthen\s*$|\belseif\b/m.test(c) && !/[{};]\s*$/m.test(c)) return 'luau';
     if (/\bpublic\s+class\b|System\.out\.print|public\s+static\s+void\s+main/.test(c)) return 'java';
     if (/\bfun\s+\w+\s*\(|\bval\s+\w+\s*=|println\s*\(".*\$/.test(c) && !/;\s*$/m.test(c)) return 'kotlin';
     if (/\bfunc\s+\w+\s*\(|\\\(|\bguard\s+let\b|\bif\s+let\b/.test(c)) return 'swift';
@@ -866,7 +876,7 @@ const IA = (() => {
 
   function extraerCodigo(q) {
     const f = String(q).match(/```(\w*)\n?([\s\S]*?)```/);
-    if (f) return { c: f[2].replace(/\n$/, ''), lang: { python: 'py', py: 'py', js: 'js', javascript: 'js', html: 'html', css: 'css', java: 'java', kotlin: 'kotlin', kt: 'kotlin', swift: 'swift' }[f[1].toLowerCase()] || null };
+    if (f) return { c: f[2].replace(/\n$/, ''), lang: { python: 'py', py: 'py', js: 'js', javascript: 'js', html: 'html', css: 'css', java: 'java', kotlin: 'kotlin', kt: 'kotlin', swift: 'swift', lua: 'luau', luau: 'luau', c: 'c', cpp: 'cpp', 'c++': 'cpp', cs: 'csharp', csharp: 'csharp', sql: 'sql' }[f[1].toLowerCase()] || null };
     const lineas = String(q).split('\n');
     const cod = lineas.filter(l => /[{}();<>=]|^\s{2,}\S|^\s*(def|for|if|while|print|console|let|const|function|import|return)\b/.test(l));
     if (lineas.length >= 2 && cod.length >= Math.max(1, Math.ceil(lineas.length * 0.5))) return { c: lineas.join('\n'), lang: null };
@@ -935,11 +945,12 @@ const IA = (() => {
     try {
       if (!codigo.trim()) return null;
       if (lang === 'py' && typeof Py !== 'undefined' && Py.listo) {
-        const r = await Promise.race([Py.run(codigo, [], ctx.ej && ctx.ej.in), new Promise(res => setTimeout(() => res(null), 4000))]);
+        const r = await Promise.race([Py.run(codigo, [], ctx.ej && ctx.ej.in, ctx.ej && ctx.ej.archivos), new Promise(res => setTimeout(() => res(null), 4000))]);
         return r && r.error ? r.error : null;
       }
       if (COMPILADOS_IA.indexOf(lang) >= 0 && typeof JsRun !== 'undefined' && JsRun.lenguaje) {
-        const r = await Promise.race([JsRun.lenguaje(lang, codigo, [], { entradas: (ctx.ej && ctx.ej.in) || [] }), new Promise(res => setTimeout(() => res(null), 4000))]);
+        const ej = ctx.ej || {};
+        const r = await Promise.race([JsRun.lenguaje(lang, codigo, [], { entradas: ej.in || [], archivos: ej.archivos || null, sim: ej.sim || null, pre: ej.pre || null, modulos: ej.modulos || null, db: ej.db || null }), new Promise(res => setTimeout(() => res(null), 4000))]);
         return r && r.error ? r.error : null;
       }
       if (lang === 'js' && typeof JsRun !== 'undefined' && (!ctx.ej || ctx.ej.lang === 'js')) {
@@ -1354,7 +1365,7 @@ const IA = (() => {
     const v = new Set();
     const meter = t => palabras(t).forEach(w => { if (w.length > 2 && !charla.has(w)) v.add(w); });
     (typeof IA_TEMAS !== 'undefined' ? IA_TEMAS : []).forEach(t => meter(t[2] + ' ' + t[3].replace(/\|/g, ' ')));
-    if (typeof CHULETA !== 'undefined') ['html', 'css', 'js', 'py', 'java', 'kotlin', 'swift'].forEach(l => (CHULETA[l] || []).forEach(e => meter(e.n + ' ' + e.s)));
+    if (typeof CHULETA !== 'undefined') ['html', 'css', 'js', 'py', 'java', 'kotlin', 'swift', 'luau', 'c', 'cpp', 'csharp', 'sql'].forEach(l => (CHULETA[l] || []).forEach(e => meter(e.n + ' ' + e.s)));
     ['html', 'css', 'javascript', 'python', 'codigo', 'programar', 'programacion', 'funcion', 'variable', 'bucle', 'lista', 'etiqueta', 'error', 'consola', 'terminal', 'portapapeles', 'api'].forEach(w => v.add(raiz(w)));
     S.vocab = v;
     return v;

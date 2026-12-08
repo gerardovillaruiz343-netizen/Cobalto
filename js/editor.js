@@ -72,6 +72,74 @@ const REGLAS = {
     [/[()[\]{}]/y, 'br'],
     [/->|\?\?|\.\.\.|\.\.<|==|!=|<=|>=|&&|\|\||[+\-*/%=<>!?:&|^~]/y, 'op']
   ],
+  luau: [
+    [/--\[(=*)\[[\s\S]*?(?:\]\1\]|$)/y, 'com'],
+    [/--[^\n]*/y, 'com'],
+    [/\[(=*)\[[\s\S]*?(?:\]\1\]|$)/y, 'str'],
+    [/`(?:\\[\s\S]|[^\\`])*`?/y, 'str'],
+    [/"(?:\\.|[^\\"\n])*"?/y, 'str'],
+    [/'(?:\\.|[^\\'\n])*'?/y, 'str'],
+    [/\b(?:local|function|return|if|then|elseif|else|end|for|in|do|while|repeat|until|break|continue|and|or|not|nil|true|false|type|export|self)\b/y, 'kw'],
+    [/\b(?:print|warn|error|pcall|xpcall|pairs|ipairs|tostring|tonumber|typeof|require|setmetatable|getmetatable|game|workspace|script|Instance|Vector3|Vector2|CFrame|Color3|BrickColor|UDim2|Enum|task|wait|math|string|table|coroutine|os|utf8)\b/y, 'bi'],
+    [/\b0[xX][0-9a-fA-F_]+\b|\b\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?\b/y, 'num'],
+    [/[A-Za-z_]\w*(?=\s*[({"'`])/y, 'fn'],
+    [/[A-Za-z_]\w*/y, ''],
+    [/[()[\]{}]/y, 'br'],
+    [/\.\.\.|\.\.=|\.\.|==|~=|<=|>=|\/\/=?|[+\-*\/%^]=|::|->|[+\-*\/%^#=<>:]/y, 'op']
+  ],
+  c: [
+    [/\/\/[^\n]*/y, 'com'],
+    [/\/\*[\s\S]*?(?:\*\/|$)/y, 'com'],
+    [/#\s*\w+[^\n]*/y, 'dec'],
+    [/"(?:\\.|[^\\"\n])*"?/y, 'str'],
+    [/'(?:\\.|[^\\'\n])*'?/y, 'str'],
+    [/\b(?:if|else|for|while|do|switch|case|default|break|continue|return|struct|typedef|enum|union|const|static|sizeof|NULL|true|false|void|goto|extern|unsigned|signed)\b/y, 'kw'],
+    [/\b(?:int|char|double|float|long|short|bool|size_t|FILE|DIR|printf|scanf|malloc|free|strlen|strcpy|strcat|strcmp|fopen|fclose|fprintf|fgets)\b/y, 'bi'],
+    [/\b0[xX][0-9a-fA-F]+\b|\b\d+(?:\.\d+)?[fFlLuU]*\b/y, 'num'],
+    [/[A-Za-z_]\w*(?=\s*\()/y, 'fn'],
+    [/[A-Za-z_]\w*/y, ''],
+    [/[()[\]{}]/y, 'br'],
+    [/->|==|!=|<=|>=|&&|\|\||\+\+|--|<<|>>|[+\-*/%=<>!?:&|^~]/y, 'op']
+  ],
+  cpp: [
+    [/\/\/[^\n]*/y, 'com'],
+    [/\/\*[\s\S]*?(?:\*\/|$)/y, 'com'],
+    [/#\s*\w+[^\n]*/y, 'dec'],
+    [/"(?:\\.|[^\\"\n])*"?/y, 'str'],
+    [/'(?:\\.|[^\\'\n])*'?/y, 'str'],
+    [/\b(?:if|else|for|while|do|switch|case|default|break|continue|return|struct|class|public|private|protected|virtual|override|const|static|new|delete|this|nullptr|true|false|void|using|namespace|template|typename|try|catch|throw|auto|enum|friend|operator|sizeof)\b/y, 'kw'],
+    [/\b(?:int|char|double|float|long|short|bool|string|vector|map|set|pair|cout|cin|endl|std|size_t|ifstream|ofstream|getline|to_string|stoi)\b/y, 'bi'],
+    [/\b0[xX][0-9a-fA-F]+\b|\b\d+(?:\.\d+)?[fFlLuU]*\b/y, 'num'],
+    [/[A-Za-z_]\w*(?=\s*\()/y, 'fn'],
+    [/[A-Za-z_]\w*/y, ''],
+    [/[()[\]{}]/y, 'br'],
+    [/->|::|==|!=|<=|>=|&&|\|\||\+\+|--|<<|>>|[+\-*/%=<>!?:&|^~]/y, 'op']
+  ],
+  csharp: [
+    [/\/\/[^\n]*/y, 'com'],
+    [/\/\*[\s\S]*?(?:\*\/|$)/y, 'com'],
+    [/\$?@?"(?:\\.|""|[^\\"\n])*"?/y, 'str'],
+    [/'(?:\\.|[^\\'\n])*'?/y, 'str'],
+    [/\[\w+(?:\(.*?\))?\]/y, 'dec'],
+    [/\b(?:using|namespace|class|struct|interface|record|enum|public|private|protected|internal|static|readonly|const|abstract|virtual|override|sealed|new|return|if|else|for|foreach|in|while|do|switch|case|default|break|continue|try|catch|finally|throw|this|base|null|true|false|void|var|get|set|init|out|ref|is|as|async|await|params)\b/y, 'kw'],
+    [/\b(?:int|long|double|float|decimal|bool|char|string|object|List|Dictionary|HashSet|Console|Math|File|Directory|Path|StringBuilder|Exception|WebApplication|Results)\b/y, 'bi'],
+    [/\b\d+(?:\.\d+)?[fFdDmMlL]?\b/y, 'num'],
+    [/[A-Za-z_]\w*(?=\s*[(<])/y, 'fn'],
+    [/[A-Za-z_]\w*/y, ''],
+    [/[()[\]{}]/y, 'br'],
+    [/=>|\?\?=?|\?\.|==|!=|<=|>=|&&|\|\||\+\+|--|[+\-*/%=<>!?:&|^~]/y, 'op']
+  ],
+  sql: [
+    [/--[^\n]*/y, 'com'],
+    [/\/\*[\s\S]*?(?:\*\/|$)/y, 'com'],
+    [/'(?:''|[^'])*'?/y, 'str'],
+    [/\b(?:SELECT|FROM|WHERE|AND|OR|NOT|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|DROP|ALTER|ADD|COLUMN|PRIMARY|KEY|AUTOINCREMENT|NULL|IS|IN|LIKE|BETWEEN|ORDER|BY|ASC|DESC|LIMIT|OFFSET|GROUP|HAVING|AS|JOIN|INNER|LEFT|ON|DISTINCT|UNIQUE|DEFAULT|CASE|WHEN|THEN|ELSE|END|IF|EXISTS|REFERENCES|FOREIGN)\b/iy, 'kw'],
+    [/\b(?:INTEGER|TEXT|REAL|BOOLEAN|DATE|VARCHAR|COUNT|SUM|AVG|MIN|MAX|UPPER|LOWER|LENGTH|ROUND|COALESCE)\b/iy, 'bi'],
+    [/\b\d+(?:\.\d+)?\b/y, 'num'],
+    [/[A-Za-z_]\w*/y, ''],
+    [/[()]/y, 'br'],
+    [/<>|!=|<=|>=|\|\||[=<>*+\-\/%,;.]/y, 'op']
+  ],
   html: [
     [/<!--[\s\S]*?(?:-->|$)/y, 'com'],
     [/<!DOCTYPE[^>]*>?/iy, 'kw'],
@@ -186,13 +254,18 @@ const SIMBOLOS = {
   py: ['⇥', '(', ')', ':', '"', '[', ']', '{', '}', '=', '#', '.', ',', '_', '+', '*', "'", '<', '>'],
   js: ['⇥', '(', ')', '{', '}', ';', '"', '[', ']', '=', '.', ',', '=>', '`', '$', '+', "'", '<', '>', '!', '&', '|'],
   html: ['⇥', '<', '>', '/', '=', '"', '!', '-', '&', ';', '#'],
-  css: ['⇥', '{', '}', ':', ';', '.', '#', '-', '%', '(', ')', '"', ',', '>']
+  css: ['⇥', '{', '}', ':', ';', '.', '#', '-', '%', '(', ')', '"', ',', '>'],
+  luau: ['⇥', '(', ')', '"', '.', ':', '=', '{', '}', '[', ']', '..', '~=', '#', ',', '`', '+', '-'],
+  c: ['⇥', '(', ')', '{', '}', ';', '"', '[', ']', '=', '*', '&', '%', '<', '>', '#', "'", '!', ','],
+  cpp: ['⇥', '(', ')', '{', '}', ';', '"', '<<', '>>', '[', ']', '=', '::', '&', '<', '>', '#', "'", '!'],
+  csharp: ['⇥', '(', ')', '{', '}', ';', '"', '$', '[', ']', '=', '.', '=>', '<', '>', "'", '!', '&', '|'],
+  sql: ['⇥', '*', ',', ';', "'", '(', ')', '=', '<', '>', '%', '.']
 };
 
 function crearEditor(caja, op) {
   op = op || {};
   const lang = op.lang || 'js';
-  const ind = lang === 'py' ? '    ' : '  ';
+  const ind = ['py', 'luau', 'c', 'cpp', 'csharp'].indexOf(lang) >= 0 ? '    ' : '  ';
   const sims = SIMBOLOS[lang === 'web' ? 'js' : lang] || SIMBOLOS.js;
   caja.innerHTML = '<div class="ed"><div class="ed-scroll"><div class="ed-num" aria-hidden="true"></div><div class="ed-celda"><pre class="ed-hl" aria-hidden="true"></pre><textarea class="ed-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Editor de código"></textarea></div></div>' +
     (op.simbolos === false ? '' : '<div class="ed-sims" aria-label="Símbolos">' + sims.map(s => '<button type="button" class="sim" data-s="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>') + '</div>';
@@ -265,6 +338,10 @@ function crearEditor(caja, op) {
       const pares = { '{': '}', '[': ']', '(': ')' };
       if (lang === 'py') {
         insertar('\n' + sang + (ult === ':' ? ind : ''));
+        return;
+      }
+      if (lang === 'luau' && /(\bthen|\bdo|\belse|\brepeat|\bfunction\s*[\w.:]*\s*\([^)]*\)(\s*:\s*[\w?]+)?)$/.test(prev)) {
+        insertar('\n' + sang + ind);
         return;
       }
       if (ult && pares[ult]) {

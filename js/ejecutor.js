@@ -142,8 +142,8 @@ const Py = {
     this.listo = false;
     this.iniciar();
   },
-  run(code, tests, entradas) {
-    return this.pedir({ tipo: 'run', code, tests: tests || [], entradas: entradas || [] });
+  run(code, tests, entradas, archivos) {
+    return this.pedir({ tipo: 'run', code, tests: tests || [], entradas: entradas || [], archivos: archivos || null });
   },
   repl(code, entradas) {
     return this.pedir({ tipo: 'repl', code, entradas: entradas || [] });
@@ -220,7 +220,7 @@ const JsRun = {
   lenguaje(lang, src, tests, op) {
     op = op || {};
     if (typeof Lenguajes === 'undefined' || !Lenguajes.compilar) return Promise.resolve({ tipo: 'fin', res: [], out: '', error: { tipo: 'Error', msg: 'El compilador de práctica no cargó. Recarga la página.', linea: null } });
-    const r = Lenguajes.compilar(src, lang, op.entradas || []);
+    const r = Lenguajes.compilar(src, lang, op.entradas || [], op);
     if (r.error) return Promise.resolve({ tipo: 'fin', res: (tests || []).map(() => false), out: '', error: r.error, compilacion: true });
     return this.correr(r.js, tests, Object.assign({}, op, { lang, src }));
   },
@@ -230,7 +230,7 @@ const JsRun = {
     return new Promise(res => {
       this.iniciar();
       const id = ++this.n;
-      const e = { res, alLog: op.alLog, msg: { id, code, tests: t2, espera: op.espera || 0, node: !!op.node, archivos: op.archivos || null, modulos: op.modulos || null, entrada: op.entrada || null, archivo: op.archivo || null, argv: op.argv || null, peticiones: op.peticiones || null, lang: op.lang || null, src: op.src == null ? null : op.src } };
+      const e = { res, alLog: op.alLog, msg: { id, code, tests: t2, espera: op.espera || 0, node: !!op.node, archivos: op.archivos || null, modulos: op.modulos || null, entrada: op.entrada || null, archivo: op.archivo || null, argv: op.argv || null, peticiones: op.peticiones || null, fb: op.fb || null, lang: op.lang || null, src: op.src == null ? null : op.src } };
       if (this.sinWorker) {
         this.local(e);
         return;

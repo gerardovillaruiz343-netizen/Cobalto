@@ -2,7 +2,7 @@
   const { ErrComp, lex, Parser, NOMBRE } = Lenguajes;
   const RES = new Set(['arguments', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default', 'delete', 'do', 'else', 'enum', 'eval', 'export', 'extends', 'false', 'finally', 'for', 'function', 'if', 'implements', 'import', 'in', 'instanceof', 'interface', 'let', 'new', 'null', 'package', 'private', 'protected', 'public', 'return', 'static', 'super', 'switch', 'this', 'throw', 'true', 'try', 'typeof', 'var', 'void', 'while', 'with', 'yield', 'undefined', 'NaN', 'Infinity', 'console', 'Math', 'Object', 'Array', 'String', 'Number', 'Boolean', 'Map', 'Set', 'JSON', 'window', 'self', 'globalThis', 'Promise', 'Error', 'Date', 'RegExp', 'Symbol', 'Function', 'require', 'module', 'exports', 'process', 'constructor', 'prototype']);
   const jsId = n => (RES.has(n) ? n + '_' : n);
-  const EXC = new Set(['Exception', 'RuntimeException', 'ArithmeticException', 'ArrayIndexOutOfBoundsException', 'StringIndexOutOfBoundsException', 'IndexOutOfBoundsException', 'NullPointerException', 'NumberFormatException', 'IllegalArgumentException', 'IllegalStateException', 'UnsupportedOperationException', 'ClassCastException', 'NoSuchElementException', 'InputMismatchException', 'Throwable', 'Error', 'StackOverflowError', 'NotImplementedError', 'ConcurrentModificationException']);
+  const EXC = new Set(['IOException', 'FileNotFoundException', 'NoSuchFileException', 'FileAlreadyExistsException', 'DirectoryNotEmptyException', 'Exception', 'RuntimeException', 'ArithmeticException', 'ArrayIndexOutOfBoundsException', 'StringIndexOutOfBoundsException', 'IndexOutOfBoundsException', 'NullPointerException', 'NumberFormatException', 'IllegalArgumentException', 'IllegalStateException', 'UnsupportedOperationException', 'ClassCastException', 'NoSuchElementException', 'InputMismatchException', 'Throwable', 'Error', 'StackOverflowError', 'NotImplementedError', 'ConcurrentModificationException']);
   const PRIM = { int: 'int', short: 'int', byte: 'int', Integer: 'int', Short: 'int', Byte: 'int', Int: 'int', Int8: 'int', Int16: 'int', Int32: 'int', Int64: 'int', UInt: 'int', UInt8: 'int', long: 'long', Long: 'long', double: 'double', float: 'double', Double: 'double', Float: 'double', CGFloat: 'double', boolean: 'bool', Boolean: 'bool', Bool: 'bool', char: 'char', Character: 'char', Char: 'char', String: 'string', CharSequence: 'string', Substring: 'string', void: 'void', Void: 'void', Unit: 'void', Object: 'any', Any: 'any', AnyObject: 'any', Nothing: 'void', Number: 'double' };
   const partir = (s, sep) => {
     const r = [];
@@ -339,11 +339,11 @@
       return false;
     }
     ln(l) { return l ? '__L.ln = ' + l + '; ' : ''; }
-    gen(entradas) {
+    gen(entradas, archivos) {
       this.recolectar();
       const L = this.L;
       const out = [];
-      out.push('__L.salida = console; __L.iniciar(' + JSON.stringify(L) + ', ' + JSON.stringify(entradas || []) + ');');
+      out.push('__L.salida = console; __L.iniciar(' + JSON.stringify(L) + ', ' + JSON.stringify(entradas || []) + '); __L.fsIni(' + JSON.stringify(archivos || null) + ');');
       out.push('try {');
       const ext = this.todas.find(c => c.kind === 'extension');
       if (ext) this.err('Cobalto aún no soporta extension. Escribe esas funciones dentro del struct o la clase', ext.l);
@@ -1531,7 +1531,7 @@
     if (e.t === 'string') return e.c;
     return '__L.s(' + e.c + ', ' + S(e.t || 'any') + ')';
   };
-  const GLOBAL_JAVA = ['Math', 'System', 'Integer', 'Double', 'String', 'Arrays', 'Collections', 'List', 'Map', 'Set', 'Character', 'Boolean', 'Long', 'Objects', 'Thread', 'Float', 'Short', 'Byte', 'Collectors', 'IntStream', 'Stream'];
+  const GLOBAL_JAVA = ['Files', 'Path', 'Paths', 'Math', 'System', 'Integer', 'Double', 'String', 'Arrays', 'Collections', 'List', 'Map', 'Set', 'Character', 'Boolean', 'Long', 'Objects', 'Thread', 'Float', 'Short', 'Byte', 'Collectors', 'IntStream', 'Stream'];
   G.nombre = function (n) {
     const L = this.L;
     const id = n.id;
@@ -1563,7 +1563,7 @@
       if (id === 'E') return { c: 'Math.E', t: 'double' };
       if (['Int', 'Double', 'String', 'Math', 'Random', 'Char', 'Long', 'Boolean', 'Integer', 'System'].indexOf(id) >= 0) return { c: id, t: 'clase:' + id };
     }
-    if (L === 'swift' && ['Int', 'Double', 'String', 'Bool', 'Character', 'Float', 'Array', 'Set', 'Dictionary', 'CGFloat'].indexOf(id) >= 0) return { c: id, t: 'clase:' + id };
+    if (L === 'swift' && ['Int', 'Double', 'String', 'Bool', 'Character', 'Float', 'Array', 'Set', 'Dictionary', 'CGFloat', 'FileManager'].indexOf(id) >= 0) return { c: id, t: 'clase:' + id };
     if (id === 'it' && L === 'kotlin') this.err('«it» solo existe dentro de una lambda de un solo parámetro', n.l);
     const pista = this.sugerir(id);
     if (L === 'java') this.err('No existe «' + id + '». ¿La declaraste antes de usarla?' + pista, n.l);
@@ -1830,6 +1830,11 @@
       if (t !== 'any' && t !== 'StringBuilder') this.err('No existe .' + nm + ' aquí. ¿Le faltan los paréntesis ()?', n.l);
       return { c: o.c + '.' + jsId(nm), t: 'any' };
     }
+    if (L === 'kotlin' && t === 'File') {
+      const P = { name: 'string', path: 'string', isDirectory: 'bool', isFile: 'bool', extension: 'string', nameWithoutExtension: 'string', parent: 'opt<string>' };
+      if (!P[nm]) this.err('File no tiene la propiedad ' + nm + '. Tiene: ' + Object.keys(P).join(', ') + (nm === 'length' ? '. Usa length()' : ''), n.l);
+      return envolver(x => x + '.k_' + nm, P[nm]);
+    }
     let rt = 'any';
     if (L === 'kotlin') rt = PROP_KT[nm] || (nm === 'indices' ? 'rango<int>' : nm === 'keys' ? 'set<' + mapaKV(t)[0] + '>' : nm === 'values' ? 'list<' + mapaKV(t)[1] + '>' : nm === 'entries' ? 'list<entrada<' + mapaKV(t).join(',') + '>>' : nm === 'first' || nm === 'last' ? 'int' : 'any');
     else rt = PROP_SW[nm] || (nm === 'first' || nm === 'last' ? 'opt<' + (elemDe(t) || (t === 'string' ? 'char' : 'any')) + '>' : nm === 'keys' ? 'list<' + mapaKV(t)[0] + '>' : nm === 'values' ? 'list<' + mapaKV(t)[1] + '>' : nm === 'indices' ? 'rango<int>' : 'any');
@@ -1862,7 +1867,8 @@
       'Double.MAX_VALUE': ['Number.MAX_VALUE', 'double'], 'Double.MIN_VALUE': ['Number.MIN_VALUE', 'double'], 'Double.POSITIVE_INFINITY': ['Infinity', 'double'], 'Double.NaN': ['NaN', 'double'],
       'Int.MAX_VALUE': ['2147483647', 'int'], 'Int.MIN_VALUE': ['(-2147483648)', 'int'], 'Int.max': ['9223372036854775807', 'int'], 'Int.min': ['(-9223372036854775808)', 'int'],
       'Double.pi': ['Math.PI', 'double'], 'Double.infinity': ['Infinity', 'double'], 'Double.greatestFiniteMagnitude': ['Number.MAX_VALUE', 'double'], 'Float.pi': ['Math.PI', 'double'],
-      'System.out': ['__L', 'salida'], 'System.err': ['__L', 'salida'], 'System.in': ['null', 'any']
+      'System.out': ['__L', 'salida'], 'System.err': ['__L', 'salida'], 'System.in': ['null', 'any'],
+      'FileManager.default': ['__L.FM', 'FileManager']
     };
     const k = cn + '.' + nm;
     if (K[k]) return { c: K[k][0], t: K[k][1] };
@@ -2158,6 +2164,7 @@
     if (/^(HashSet|LinkedHashSet|TreeSet)$/.test(cn)) return { c: '__L.conjunto(' + S(cn === 'HashSet' ? 'hash' : cn === 'TreeSet' ? 'tree' : 'linked') + (args.length && !esNumT(args[0].t, 'java') ? ', Array.from(__L.iter(' + args[0].c + '))' : '') + ')', t: segun(/^set</, 'set<any>') };
     if (cn === 'StringBuilder' || cn === 'StringBuffer') return { c: 'new __L.SB(' + (args[0] ? args[0].c : '') + ')', t: 'StringBuilder' };
     if (cn === 'Scanner') return { c: 'new __L.Escaner()', t: 'Scanner' };
+    if (cn === 'File') return { c: 'new __L.Archivo(' + args.map(a => a.t === 'File' ? a.c + '.ruta' : a.c).join(', ') + ')', t: 'File' };
     if (cn === 'Random') return { c: 'new __L.Azar()', t: 'Random' };
     if (cn === 'Object') return { c: '({})', t: 'any' };
     if (cn === 'String') return { c: args.length ? '__L.cadena(' + args[0].c + ')' : '""', t: 'string' };
@@ -2280,6 +2287,25 @@
           for (let i = 0; i < a.length; i += 2) ps.push('[' + a[i].c + ', ' + a[i + 1].c + ']');
           return { c: '__L.mapa("linked", [' + ps.join(', ') + '])', t: 'map<' + (a[0] ? a[0].t : 'any') + ',' + (a[1] ? a[1].t : 'any') + '>' };
         },
+        'Path.of': () => ({ c: '__L.ruta(' + A() + ')', t: 'string' }),
+        'Paths.get': () => ({ c: '__L.ruta(' + A() + ')', t: 'string' }),
+        'Files.readString': () => ({ c: '__L.F.leer(' + a[0].c + ')', t: 'string' }),
+        'Files.writeString': () => ({ c: '__L.F.escribir(' + a[0].c + ', __L.s(' + a[1].c + '))', t: 'string' }),
+        'Files.readAllLines': () => ({ c: '__L.F.lineas(' + a[0].c + ')', t: 'list<string>' }),
+        'Files.write': () => ({ c: '__L.F.escribirLineas(' + a[0].c + ', ' + a[1].c + ')', t: 'string' }),
+        'Files.exists': () => ({ c: '__L.F.existe(' + a[0].c + ')', t: 'bool' }),
+        'Files.notExists': () => ({ c: '!__L.F.existe(' + a[0].c + ')', t: 'bool' }),
+        'Files.isDirectory': () => ({ c: '__L.F.esCarpeta(' + a[0].c + ')', t: 'bool' }),
+        'Files.isRegularFile': () => ({ c: '__L.F.esArchivo(' + a[0].c + ')', t: 'bool' }),
+        'Files.createDirectory': () => ({ c: '__L.F.crearCarpeta(' + a[0].c + ', false)', t: 'string' }),
+        'Files.createDirectories': () => ({ c: '__L.F.crearCarpeta(' + a[0].c + ', true)', t: 'string' }),
+        'Files.createFile': () => ({ c: '__L.F.crearArchivo(' + a[0].c + ')', t: 'string' }),
+        'Files.delete': () => ({ c: '__L.F.borrar(' + a[0].c + ', true)', t: 'void' }),
+        'Files.deleteIfExists': () => ({ c: '__L.F.borrar(' + a[0].c + ', false)', t: 'bool' }),
+        'Files.list': () => ({ c: '__L.F.lista(' + a[0].c + ')', t: 'list<string>' }),
+        'Files.copy': () => ({ c: '__L.F.copiar(' + a[0].c + ', ' + a[1].c + ')', t: 'string' }),
+        'Files.move': () => ({ c: '__L.F.mover(' + a[0].c + ', ' + a[1].c + ')', t: 'string' }),
+        'Files.size': () => ({ c: '__L.F.tam(' + a[0].c + ')', t: 'long' }),
         'Objects.equals': () => ({ c: '__L.eq(' + A() + ')', t: 'bool' }),
         'Objects.isNull': () => ({ c: '(' + a[0].c + ' == null)', t: 'bool' }),
         'Thread.sleep': () => ({ c: 'undefined', t: 'void' }),
@@ -2464,6 +2490,33 @@
       if (base && L === 'swift' && (base.swiftLet || base.param) && /^(list|map|set)</.test(base.t) && MUT_SW.indexOf(nm) >= 0) this.err('«' + f.obj.id + '» es ' + (base.param ? 'un parámetro' : 'let (constante)') + ': no puedes cambiarla con ' + nm + '. ' + (base.param ? 'Cópiala a una var primero' : 'Declárala con var'), n.l);
       if (base && L === 'kotlin' && base.ro && MUT_KT.indexOf(nm) >= 0) this.err('«' + f.obj.id + '» es de solo lectura y no tiene ' + nm + '. Créala con ' + (/^map</.test(base.t) ? 'mutableMapOf' : /^set</.test(base.t) ? 'mutableSetOf' : 'mutableListOf'), n.l);
     }
+    if (L === 'swift' && tt === 'string' && nm === 'write' && n.args.length && n.args[0].etiqueta === 'toFile') {
+      const p = this.ex(n.args[0].v);
+      return envolver(x => '__L.F.escribir(' + p.c + ', ' + x + ')', 'void');
+    }
+    if (L === 'swift' && tt === 'FileManager') {
+      const et = n.args.map(a => a.etiqueta || '_').join(':');
+      const v = i => this.ex(n.args[i].v).c;
+      const K = {
+        'fileExists:atPath': () => ['__L.F.existe(' + v(0) + ')', 'bool'],
+        'createDirectory:atPath:withIntermediateDirectories': () => ['__L.F.crearCarpeta(' + v(0) + ', ' + v(1) + ')', 'void'],
+        'createDirectory:atPath:withIntermediateDirectories:attributes': () => ['__L.F.crearCarpeta(' + v(0) + ', ' + v(1) + ')', 'void'],
+        'contentsOfDirectory:atPath': () => ['__L.F.lista(' + v(0) + ').map(k => k.split("/").pop())', 'list<string>'],
+        'removeItem:atPath': () => ['__L.F.borrar(' + v(0) + ', true)', 'void'],
+        'copyItem:atPath:toPath': () => ['__L.F.copiar(' + v(0) + ', ' + v(1) + ')', 'void'],
+        'moveItem:atPath:toPath': () => ['__L.F.mover(' + v(0) + ', ' + v(1) + ')', 'void']
+      };
+      const k = nm + ':' + et;
+      if (!K[k]) this.err('FileManager no tiene ' + nm + '(' + et.split(':').map(x => x + ':').join('') + '). Tiene: fileExists(atPath:), createDirectory(atPath:withIntermediateDirectories:), contentsOfDirectory(atPath:), removeItem(atPath:), copyItem(atPath:toPath:), moveItem(atPath:toPath:)', n.l);
+      const r = K[k]();
+      return envolver(() => r[0], r[1]);
+    }
+    if ((L === 'java' || L === 'kotlin') && tt === 'File') {
+      const T = L === 'java' ? { exists: 'bool', mkdir: 'bool', mkdirs: 'bool', list: 'array<string>', listFiles: 'array<File>', isDirectory: 'bool', isFile: 'bool', delete: 'bool', getName: 'string', getPath: 'string', getParent: 'string', length: 'long', createNewFile: 'bool', renameTo: 'bool', toString: 'string' } : { exists: 'bool', mkdir: 'bool', mkdirs: 'bool', list: 'opt<array<string>>', listFiles: 'opt<array<File>>', delete: 'bool', deleteRecursively: 'bool', length: 'long', createNewFile: 'bool', renameTo: 'bool', readText: 'string', writeText: 'void', appendText: 'void', readLines: 'list<string>', toString: 'string' };
+      if (!Object.prototype.hasOwnProperty.call(T, nm)) this.err('File no tiene el método ' + nm + '. Tiene: ' + Object.keys(T).join(', '), n.l);
+      const as = n.args.map(a => this.ex(a.v));
+      return envolver(x => x + '.' + nm + '(' + as.map(a => (a.t === 'File' ? a.c + '.ruta' : a.c)).join(', ') + ')', T[nm]);
+    }
     if (L === 'java' && (tt === 'Scanner' || tt === 'Random' || tt === 'StringBuilder')) {
       const T = {
         Scanner: { nextInt: 'int', nextDouble: 'double', nextLine: 'string', next: 'string', nextBoolean: 'bool', hasNext: 'bool', hasNextLine: 'bool', hasNextInt: 'bool', close: 'void' },
@@ -2596,6 +2649,10 @@
   };
   G.globalKotlin = function (id, n, esperado) {
     const A = n.args;
+    if (id === 'File') {
+      const as = A.map(a => this.ex(a.v));
+      return { c: 'new __L.Archivo(' + as.map(a => (a.t === 'File' ? a.c + '.ruta' : a.c)).join(', ') + ')', t: 'File' };
+    }
     if (n.f && n.f.gen && n.f.gen.length) {
       const g = n.f.gen.map(x => normTipo(x, 'kotlin') || 'any');
       if (/Map/.test(id) || id === 'mapOf' || id === 'emptyMap') esperado = 'map<' + g[0] + ',' + (g[1] || 'any') + '>';
@@ -2743,6 +2800,7 @@
   G.globalSwift = function (id, n, esperado) {
     const A = n.args;
     const ex = (a, t) => this.ex(a.v, t);
+    if (id === 'String' && A.length && A[0].etiqueta === 'contentsOfFile') return { c: '__L.F.leer(' + ex(A[0]).c + ')', t: 'string', lanza: true };
     switch (id) {
       case 'print': {
         let sep = '" "';
@@ -2878,12 +2936,12 @@
     if (n.k === 'Ref' && n.obj) return this.refMetodo(n);
     return exOriginal.call(this, n, esperado);
   };
-  Lenguajes.compilar = (src, lang, entradas) => {
+  Lenguajes.compilar = (src, lang, entradas, op) => {
     try {
       const toks = Lenguajes.lex(String(src || ''), lang);
       const ast = new Lenguajes.Parser(toks, lang).programa();
       const g = new Lenguajes.Gen(ast, lang);
-      return { js: g.gen(entradas) };
+      return { js: g.gen(entradas, op && op.archivos) };
     } catch (e) {
       if (e instanceof Lenguajes.ErrComp) return { error: { tipo: 'Error de compilación', msg: e.message, linea: e.linea || null } };
       return { error: { tipo: 'Error de compilación', msg: 'Cobalto no pudo entender este código: ' + (e && e.message ? e.message : String(e)), linea: null, interno: true } };

@@ -162,9 +162,52 @@ function desmodular(c) {
 
 function crearNodo(m, salida) {
   const casa = '/home/axo/proyecto';
-  const archivos = Object.assign({}, m.archivos || {});
+  const archivos = {};
+  const carpetas = new Set(['']);
+  const unirR = t => {
+    const pila = [];
+    String(t).split('/').forEach(x => {
+      if (x === '..') pila.pop();
+      else if (x && x !== '.') pila.push(x);
+    });
+    return pila.join('/');
+  };
+  const ruta = p => unirR(String(p).replace(/^\/home\/axo\/proyecto\/?/, ''));
+  const padreR = k => k.split('/').slice(0, -1).join('/');
+  const mkdirs = k => {
+    let a = '';
+    k.split('/').filter(Boolean).forEach(x => {
+      a = a ? a + '/' + x : x;
+      carpetas.add(a);
+    });
+  };
+  Object.keys(m.archivos || {}).forEach(k => {
+    const r = ruta(k);
+    if (/\/$/.test(k) || m.archivos[k] === null) mkdirs(r);
+    else {
+      mkdirs(padreR(r));
+      archivos[r] = m.archivos[k];
+    }
+  });
   const tiene = k => Object.prototype.hasOwnProperty.call(archivos, k);
-  const ruta = p => String(p).replace(/^\.\//, '').replace(/^\/home\/axo\/proyecto\//, '');
+  const hijosR = r => {
+    const pre = r ? r + '/' : '';
+    const n = new Set();
+    Object.keys(archivos).forEach(k => {
+      if (k.startsWith(pre) && k.slice(pre.length).indexOf('/') < 0) n.add(k.slice(pre.length));
+    });
+    carpetas.forEach(k => {
+      if (k && k.startsWith(pre) && k.slice(pre.length).indexOf('/') < 0) n.add(k.slice(pre.length));
+    });
+    return Array.from(n).sort();
+  };
+  const errFs = (codigo, msg, p, op) => {
+    const e = new Error(codigo + ': ' + msg + ', ' + op + " '" + p + "'");
+    e.code = codigo;
+    e.syscall = op;
+    e.path = String(p);
+    return e;
+  };
   const sinArchivo = (p, op) => {
     const e = new Error('ENOENT: no such file or directory, ' + op + " '" + p + "'");
     e.code = 'ENOENT';
@@ -174,10 +217,16 @@ function crearNodo(m, salida) {
   };
   const leer = p => {
     const k = ruta(p);
+    if (carpetas.has(k)) throw errFs('EISDIR', 'illegal operation on a directory', p, 'read');
     if (!tiene(k)) throw sinArchivo(p, 'open');
     return archivos[k];
   };
-  const escribir = (p, d) => { archivos[ruta(p)] = typeof d === 'string' ? d : String(d); };
+  const escribir = (p, d) => {
+    const k = ruta(p);
+    if (!carpetas.has(padreR(k))) throw sinArchivo(p, 'open');
+    if (carpetas.has(k)) throw errFs('EISDIR', 'illegal operation on a directory', p, 'open');
+    archivos[k] = typeof d === 'string' ? d : String(d);
+  };
   const tarde = f => new Promise((ok, mal) => setTimeout(() => {
     try { ok(f()); } catch (e) { mal(e); }
   }, 15));
@@ -186,16 +235,53 @@ function crearNodo(m, salida) {
     writeFileSync: (p, d) => escribir(p, d),
     appendFileSync: (p, d) => {
       const k = ruta(p);
+      if (!carpetas.has(padreR(k))) throw sinArchivo(p, 'open');
       archivos[k] = (tiene(k) ? archivos[k] : '') + String(d);
     },
-    existsSync: p => tiene(ruta(p)),
-    readdirSync: () => Object.keys(archivos).sort(),
+    existsSync: p => tiene(ruta(p)) || carpetas.has(ruta(p)),
+    readdirSync: p => {
+      const k = ruta(p === undefined ? '.' : p);
+      if (!carpetas.has(k)) throw tiene(k) ? errFs('ENOTDIR', 'not a directory', p, 'scandir') : sinArchivo(p, 'scandir');
+      return hijosR(k);
+    },
     unlinkSync: p => {
       leer(p);
       delete archivos[ruta(p)];
     },
-    mkdirSync: () => undefined,
+    mkdirSync: (p, op) => {
+      const k = ruta(p);
+      const rec = op && op.recursive;
+      if (carpetas.has(k) || tiene(k)) {
+        if (rec) return undefined;
+        throw errFs('EEXIST', 'file already exists', p, 'mkdir');
+      }
+      if (!rec && !carpetas.has(padreR(k))) throw sinArchivo(p, 'mkdir');
+      mkdirs(k);
+      return rec ? String(p) : undefined;
+    },
+    rmSync: (p, op) => {
+      const k = ruta(p);
+      if (tiene(k)) {
+        delete archivos[k];
+        return;
+      }
+      if (carpetas.has(k)) {
+        if (hijosR(k).length && !(op && op.recursive)) throw errFs('ENOTEMPTY', 'directory not empty', p, 'rmdir');
+        Object.keys(archivos).forEach(x => { if (x.startsWith(k + '/')) delete archivos[x]; });
+        Array.from(carpetas).forEach(x => { if (x === k || x.startsWith(k + '/')) carpetas.delete(x); });
+        return;
+      }
+      if (!(op && op.force)) throw sinArchivo(p, 'rm');
+    },
+    renameSync: (a, b) => {
+      const v = leer(a);
+      escribir(b, v);
+      delete archivos[ruta(a)];
+    },
+    copyFileSync: (a, b) => escribir(b, leer(a)),
     statSync: p => {
+      const k = ruta(p);
+      if (carpetas.has(k)) return { size: 4096, isFile: () => false, isDirectory: () => true };
       const v = leer(p);
       return { size: v.length, isFile: () => true, isDirectory: () => false };
     },
@@ -212,7 +298,10 @@ function crearNodo(m, salida) {
     readFile: p => tarde(() => leer(p)),
     writeFile: (p, d) => tarde(() => escribir(p, d)),
     appendFile: (p, d) => tarde(() => fs.appendFileSync(p, d)),
-    readdir: () => tarde(() => fs.readdirSync()),
+    readdir: p => tarde(() => fs.readdirSync(p)),
+    mkdir: (p, op) => tarde(() => fs.mkdirSync(p, op)),
+    rm: (p, op) => tarde(() => fs.rmSync(p, op)),
+    rename: (a, b) => tarde(() => fs.renameSync(a, b)),
     unlink: p => tarde(() => fs.unlinkSync(p))
   };
   const unir = t => {
@@ -295,6 +384,19 @@ function crearNodo(m, salida) {
       const srv = { puerto: null };
       const visitar = p => {
         const req = { method: String(p.method || 'GET').toUpperCase(), url: p.url || '/', headers: Object.assign({ host: 'localhost:' + srv.puerto, 'user-agent': 'Navegador de práctica' }, p.headers || {}) };
+        const oyentes = {};
+        const cuerpoReq = p.body == null ? '' : typeof p.body === 'string' ? p.body : JSON.stringify(p.body);
+        req.on = (ev, f) => {
+          (oyentes[ev] = oyentes[ev] || []).push(f);
+          if (ev === 'end' && !req.__prog) {
+            req.__prog = true;
+            setTimeout(() => {
+              if (cuerpoReq) (oyentes.data || []).forEach(g => g(cuerpoReq));
+              (oyentes.end || []).forEach(g => g());
+            }, 5);
+          }
+          return req;
+        };
         const cab = {};
         let cuerpo = '';
         let fin = false;
@@ -336,7 +438,7 @@ function crearNodo(m, salida) {
       return srv;
     }
   };
-  return { casa, archivos, process, nativos: { fs, 'fs/promises': fs.promises, path, os, http } };
+  return { casa, archivos, carpetas, process, nativos: { fs, 'fs/promises': fs.promises, path, os, http } };
 }
 
 function crearModulos(m, consola, nodo) {
@@ -362,6 +464,10 @@ function crearModulos(m, consola, nodo) {
       return modulo.exports;
     }
     if (nodo && Object.prototype.hasOwnProperty.call(nodo.nativos, k)) return nodo.nativos[k];
+    if (typeof __FB !== 'undefined') {
+      const fb = __FB.modulo(spec);
+      if (fb) return fb;
+    }
     const e = new Error(nodo ? "Cannot find module '" + spec + "'" : 'No se encontró el módulo "' + spec + '"');
     e.code = 'MODULE_NOT_FOUND';
     throw e;
@@ -392,6 +498,7 @@ async function ejecutarJs(m, enviar) {
   let error = null;
   let res = [];
   let evaluar = null;
+  if (typeof __FB !== 'undefined') __FB.reset(m.fb || null, consola);
   let nodo = null;
   const rechazo = ev => {
     const e = ev && ev.reason;
@@ -412,7 +519,14 @@ async function ejecutarJs(m, enviar) {
     const cuerpo = codigo + '\n;return function () { var __salida = __logs.join("\\n"); return __tests.map(function (__t) { try { return !!eval(__t); } catch (__e) { return false; } }); };';
     const nombres = ['console', '__tests', '__logs', '__src', '__mod', '__def', '__modulo'].concat(nodo ? ['require', 'module', 'exports', 'process', '__dirname', '__filename'] : []);
     const valores = [consola, m.tests || [], logs, m.src != null ? m.src : m.code, mods.mod, mods.def, mods.principal].concat(nodo ? [mods.mod, mods.principal, mods.principal.exports, nodo.process, nodo.casa, nodo.casa + '/' + String(m.archivo || 'app.js').replace(/^\.\//, '')] : []);
-    evaluar = new Function(...nombres, cuerpo)(...valores);
+    let fn;
+    try {
+      fn = new Function(...nombres, cuerpo);
+    } catch (e) {
+      if (!(e instanceof SyntaxError && /\bawait\b/.test(codigo))) throw e;
+      fn = new Function(...nombres, '(async () => {\n' + codigo + '\n})();\n;return function () { var __salida = __logs.join("\\n"); return __tests.map(function (__t) { try { return !!eval(__t); } catch (__e) { return false; } }); };');
+    }
+    evaluar = fn(...valores);
   } catch (e) {
     if (m.lang && typeof __L !== 'undefined') {
       if (!(e && e.__salir)) {

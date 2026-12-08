@@ -4,7 +4,7 @@
 
 <h1 align="center">Cobalto</h1>
 
-<p align="center">Aprende <b>HTML, CSS, JavaScript, Python, Java, Kotlin, Swift y 152 APIs web</b> por niveles, escribiendo código de verdad.</p>
+<p align="center">Aprende <b>HTML, CSS, JavaScript, Python, Luau, Java, Kotlin, Swift, C#, C++, C, SQL, webs con Firebase y 152 APIs web</b> por niveles, escribiendo código de verdad.</p>
 
 Cobalto es una web para aprender a programar como si fuera un juego: un camino de niveles, explicaciones cortas, ejercicios variados y retos donde escribes y ejecutas código real. Te acompaña **Axo**, un ajolote azul en 3D que te habla, te enseña y te da pistas.
 
@@ -13,6 +13,9 @@ Cobalto es una web para aprender a programar como si fuera un juego: un camino d
 - **4 cursos, 31 unidades, 160 lecciones y más de 730 ejercicios**, desde comentarios, variables y funciones hasta `()`, `{}`, `[]`, el DOM, clases, archivos, APIs del navegador, Node.js y React.
 - **8 tipos de ejercicio**: explicaciones con ejemplo ejecutable, opción múltiple, completar huecos, escribir la respuesta, ordenar líneas, unir parejas, retos de código con pruebas automáticas y **terminal de Python**.
 - **Java, Kotlin y Swift**: cursos para apps de Android y Apple con un compilador de práctica propio que revisa tipos y muestra errores en español antes de ejecutar.
+- **Luau, C, C++ y C#**: Luau con un Roblox de práctica (Explorer, eventos, jugadores, RemoteEvents, DataStores) y C/C++/C# con punteros, referencias, archivos y un ASP.NET simulado.
+- **Archivos, carpetas y servidores en todos los lenguajes**: leer, escribir y modificar archivos, crear y listar carpetas, y una unidad de servidores (rutas, métodos, códigos HTTP y APIs).
+- **Webs**: dónde alojar una web, HTTP/HTTPS, APIs, SQL con un motor propio, seguridad contra hackers y Firebase (Authentication, Firestore y reglas, Storage, Realtime Database y Hosting) con un simulador.
 - **APIs web**: 152 APIs del navegador en 9 unidades (DOM, eventos, red, almacenamiento, multimedia, sensores, gráficos, rendimiento, seguridad e IA) con aparatos simulados para practicar.
 - **Cuenta con Firebase**: entra con correo o Google y tu progreso se guarda en la nube. Si ya tenías avances, se suben solos a tu cuenta.
 - **Animaciones de Axo** en la tienda: Saludar y Programar en su editor, compradas con gemas.
@@ -75,8 +78,12 @@ js/mascota.js        Axo en SVG (respaldo)
 js/axo3d.js          Axo en 3D con WebGL
 js/ejecutor.js       Python (Pyodide), JavaScript y vista web
 js/editor.js         editor con colores y terminal
-js/cursos/*.js       lecciones de HTML, CSS, JavaScript, Python, Java, Kotlin, Swift y APIs web
+js/cursos/*.js       lecciones de todos los lenguajes, Webs y APIs web
 js/lenguajes*.js     compilador de práctica de Java, Kotlin y Swift
+js/luau*.js          transpilador y Roblox de práctica para Luau
+js/clike*.js         compilador de práctica de C, C++ y C#
+js/sql.js            motor de SQL
+js/firebase-sim.js   simulador de Firebase
 js/apis-sim.js       aparatos simulados para el curso de APIs
 js/nube.js           cuenta y progreso con Firebase
 js/chuleta.js        referencia rápida

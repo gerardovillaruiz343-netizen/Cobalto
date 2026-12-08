@@ -178,4 +178,69 @@ const CHULETA = {
     { s: 'do / try / catch', n: 'Errores', d: '`throws` marca funciones que fallan y `try` las llama.', c: 'do {\n    try guardar()\n} catch {\n    print("Error: \\(error)")\n}' },
     { s: 'View', n: 'SwiftUI', d: 'Las pantallas de iPhone se describen con structs que cumplen `View`.', c: 'struct ContentView: View {\n    var body: some View {\n        Text("Hola")\n    }\n}' }
   ]
+  ,
+  luau: [
+    { s: 'print()', n: 'Mostrar en Output', d: 'Muestra valores en la ventana Output de Roblox Studio. `--` empieza un comentario.', c: '-- comentario\nprint("Hola", 42)' },
+    { s: 'local', n: 'Variables', d: 'Crea variables con `local`. Para cambiarlas no se repite local.', c: 'local monedas = 50\nmonedas += 10' },
+    { s: '..  `{x}`', n: 'Unir textos', d: '`..` une textos; con comillas invertidas puedes meter variables entre `{ }`.', c: 'print("Hola " .. nombre)\nprint(`Tienes {monedas} monedas`)' },
+    { s: 'if then end', n: 'Condiciones', d: '`~=` es distinto. Solo `false` y `nil` son falsos.', c: 'if vida <= 0 then\n    print("Perdiste")\nelseif vida < 30 then\n    print("Cuidado")\nelse\n    print("Bien")\nend' },
+    { s: 'for / while', n: 'Ciclos', d: 'for numérico (inicio, fin, paso), while y repeat-until.', c: 'for i = 1, 10 do\n    print(i)\nend\nwhile vivo do\n    task.wait(1)\nend' },
+    { s: 'function', n: 'Funciones', d: 'Pueden regresar varios valores.', c: 'local function suma(a, b)\n    return a + b\nend' },
+    { s: '{ }', n: 'Tablas', d: 'Listas (empiezan en 1) y diccionarios. `#t` es el tamaño.', c: 'local t = {"a", "b"}\ntable.insert(t, "c")\nlocal j = {nombre = "Axo", nivel = 7}' },
+    { s: 'pairs / ipairs', n: 'Recorrer tablas', d: '`ipairs` para listas en orden, `pairs` para diccionarios.', c: 'for i, v in ipairs(lista) do\n    print(i, v)\nend' },
+    { s: 'Instance.new', n: 'Crear objetos', d: 'Crea partes, carpetas y valores. Aparecen al darles Parent.', c: 'local p = Instance.new("Part")\np.Anchored = true\np.Parent = workspace' },
+    { s: 'FindFirstChild', n: 'Buscar en el Explorer', d: 'Regresa el objeto o nil. `WaitForChild` espera a que exista.', c: 'local lava = workspace:FindFirstChild("Lava")\nif lava then lava:Destroy() end' },
+    { s: ':Connect', n: 'Eventos', d: 'Reacciona a lo que pasa en el juego.', c: 'part.Touched:Connect(function(golpe)\n    print(golpe.Name)\nend)' },
+    { s: 'leaderstats', n: 'Tabla de puntos', d: 'Una carpeta llamada leaderstats dentro del jugador.', c: 'local s = Instance.new("Folder")\ns.Name = "leaderstats"\ns.Parent = jugador' },
+    { s: 'pcall', n: 'Atrapar errores', d: 'Regresa true/false y el resultado o el error.', c: 'local ok, err = pcall(function()\n    datos:SetAsync(id, 10)\nend)' },
+    { s: 'RemoteEvent', n: 'Cliente ↔ servidor', d: 'FireServer desde el cliente y OnServerEvent en el servidor. Nunca confíes en el cliente.', c: 'remoto.OnServerEvent:Connect(function(jugador, dato)\n    print(jugador.Name, dato)\nend)' }
+  ],
+  c: [
+    { s: '#include', n: 'Estructura', d: 'Todo programa tiene includes y `int main()`.', c: '#include <stdio.h>\n\nint main() {\n    printf("Hola\\n");\n    return 0;\n}' },
+    { s: '%d %f %s %c', n: 'printf', d: 'Marcadores para cada tipo. `%.2f` = 2 decimales.', c: 'printf("%s tiene %d años y mide %.2f\\n", nombre, edad, altura);' },
+    { s: 'scanf', n: 'Leer datos', d: 'Necesita la dirección con `&` (excepto en arreglos de char).', c: 'int n;\nscanf("%d", &n);' },
+    { s: 'int arr[5]', n: 'Arreglos', d: 'Tamaño fijo; posiciones de 0 a n-1.', c: 'int v[5] = {1, 2, 3, 4, 5};\nv[0] = 10;' },
+    { s: 'char s[20]', n: 'Textos', d: 'Arreglos de char que terminan en \\0. Usa string.h.', c: 'char s[20];\nstrcpy(s, "hola");\nstrcat(s, "!");\nprintf("%d", (int)strlen(s));' },
+    { s: '* &', n: 'Punteros', d: '`&x` dirección, `*p` valor apuntado.', c: 'int x = 5;\nint *p = &x;\n*p = 10;' },
+    { s: 'struct', n: 'Estructuras', d: 'Agrupa datos; `->` con punteros.', c: 'typedef struct {\n    char nombre[20];\n    int nivel;\n} Jugador;' },
+    { s: 'malloc / free', n: 'Memoria dinámica', d: 'Pide memoria y devuélvela al terminar.', c: 'int *v = malloc(n * sizeof(int));\nfree(v);' },
+    { s: 'fopen', n: 'Archivos', d: 'Modos "r", "w" y "a". Revisa siempre NULL.', c: 'FILE *f = fopen("datos.txt", "w");\nif (f == NULL) return 1;\nfprintf(f, "hola\\n");\nfclose(f);' }
+  ],
+  cpp: [
+    { s: 'cout <<', n: 'Mostrar', d: 'Con iostream y `using namespace std;`.', c: '#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hola" << endl;\n}' },
+    { s: 'cin >>', n: 'Leer', d: '`getline(cin, s)` lee líneas con espacios.', c: 'int edad;\ncin >> edad;\nstring nombre;\ngetline(cin, nombre);' },
+    { s: 'string', n: 'Textos', d: 'Se pueden modificar: `s[0]`, `insert`, `erase`, `replace`.', c: 'string s = "hola";\ns[0] = \'H\';\ns += "!";\ncout << s.substr(0, 2);' },
+    { s: 'vector', n: 'Listas', d: 'Crecen con push_back. `size()` es el tamaño.', c: 'vector<int> v = {3, 1, 2};\nv.push_back(4);\nsort(v.begin(), v.end());' },
+    { s: 'map', n: 'Diccionarios', d: 'Ordenados por clave. `m[k]` crea si no existe.', c: 'map<string, int> m;\nm["Axo"] = 7;\nfor (auto& p : m) cout << p.first << p.second;' },
+    { s: 'int& x', n: 'Referencias', d: 'Para que una función modifique la variable original.', c: 'void subir(int& n) {\n    n++;\n}' },
+    { s: 'class', n: 'Clases', d: 'private, public, constructor con lista de inicialización.', c: 'class Perro {\npublic:\n    string nombre;\n    Perro(string n) : nombre(n) {}\n};' },
+    { s: 'virtual / override', n: 'Polimorfismo', d: 'Las hijas reemplazan métodos virtuales.', c: 'class A {\npublic:\n    virtual string f() { return "A"; }\n};' },
+    { s: 'try / catch', n: 'Excepciones', d: '`throw runtime_error("...")` y `e.what()`.', c: 'try {\n    stoi("x");\n} catch (const exception& e) {\n    cout << e.what();\n}' },
+    { s: 'ofstream / ifstream', n: 'Archivos', d: 'Con `#include <fstream>`. `ios::app` agrega.', c: 'ofstream f("a.txt");\nf << "hola" << endl;\nf.close();' }
+  ],
+  csharp: [
+    { s: 'Console.WriteLine', n: 'Mostrar', d: 'Imprime y salta de línea. `Write` no salta.', c: 'Console.WriteLine("Hola");' },
+    { s: '$"{x}"', n: 'Interpolación', d: 'Mete variables en el texto. `{x:F2}` con 2 decimales.', c: 'Console.WriteLine($"Tienes {monedas} monedas");' },
+    { s: 'int.Parse', n: 'Convertir', d: '`TryParse` no lanza error.', c: 'if (int.TryParse(texto, out int n)) Console.WriteLine(n);' },
+    { s: 'List<T>', n: 'Listas', d: 'Add, Remove, Count, Contains, Sort.', c: 'var lista = new List<string> { "a", "b" };\nlista.Add("c");' },
+    { s: 'Dictionary', n: 'Diccionarios', d: 'ContainsKey y TryGetValue para no fallar.', c: 'var d = new Dictionary<string, int>();\nd["Axo"] = 7;' },
+    { s: 'LINQ', n: 'Consultas', d: 'Where, Select, OrderBy, Sum, Any…', c: 'var altos = puntos.Where(p => p > 50).OrderBy(p => p).ToList();' },
+    { s: 'class', n: 'Clases', d: 'Propiedades `{ get; set; }` y constructor.', c: 'class Perro {\n    public string Nombre { get; set; }\n    public Perro(string n) { Nombre = n; }\n}' },
+    { s: 'ref / out', n: 'Modificar valores', d: '`ref` modifica la variable original; `out` regresa valores extra.', c: 'void Subir(ref int n) => n++;\nSubir(ref nivel);' },
+    { s: 'StringBuilder', n: 'Textos que cambian', d: 'Los string no se modifican; StringBuilder sí.', c: 'var sb = new StringBuilder("hola");\nsb[0] = \'H\';\nsb.Append("!");' },
+    { s: 'try / catch', n: 'Errores', d: 'Atrapa excepciones; finally corre siempre.', c: 'try {\n    int.Parse("x");\n} catch (FormatException e) {\n    Console.WriteLine(e.Message);\n}' },
+    { s: 'File', n: 'Archivos', d: 'WriteAllText, ReadAllText, AppendAllText, Exists.', c: 'File.WriteAllText("a.txt", "hola");\nstring t = File.ReadAllText("a.txt");' },
+    { s: 'MapGet', n: 'Servidor web', d: 'ASP.NET Minimal API.', c: 'var app = WebApplication.Create();\napp.MapGet("/", () => "Hola");\napp.Run();' }
+  ],
+  sql: [
+    { s: 'SELECT', n: 'Consultar', d: 'Elige columnas y tabla. `*` = todas.', c: 'SELECT nombre, precio FROM productos;' },
+    { s: 'WHERE', n: 'Filtrar', d: 'AND, OR, NOT, LIKE, IN, BETWEEN. Textos con comillas simples.', c: "SELECT * FROM productos WHERE precio < 100 AND nombre LIKE 'E%';" },
+    { s: 'ORDER BY / LIMIT', n: 'Ordenar', d: 'ASC o DESC. LIMIT corta.', c: 'SELECT * FROM jugadores ORDER BY nivel DESC LIMIT 3;' },
+    { s: 'INSERT', n: 'Agregar', d: 'Columnas y valores en el mismo orden.', c: "INSERT INTO productos (nombre, precio) VALUES ('Arco', 120);" },
+    { s: 'UPDATE', n: 'Cambiar', d: '¡Siempre con WHERE!', c: "UPDATE productos SET precio = 99 WHERE nombre = 'Arco';" },
+    { s: 'DELETE', n: 'Borrar', d: '¡Siempre con WHERE!', c: 'DELETE FROM productos WHERE stock = 0;' },
+    { s: 'CREATE TABLE', n: 'Crear tabla', d: 'Tipos y restricciones.', c: 'CREATE TABLE usuarios (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  correo TEXT NOT NULL UNIQUE\n);' },
+    { s: 'GROUP BY', n: 'Agrupar', d: 'COUNT, SUM, AVG por grupo. HAVING filtra grupos.', c: 'SELECT categoria, COUNT(*) FROM productos GROUP BY categoria;' },
+    { s: 'JOIN', n: 'Unir tablas', d: 'LEFT JOIN incluye los que no tienen pareja.', c: 'SELECT j.nombre, c.objeto\nFROM compras c\nJOIN jugadores j ON c.jugador_id = j.id;' }
+  ]
 };

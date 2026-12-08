@@ -1008,7 +1008,7 @@ function cobrarMision(i) {
 
 function vistaChuleta() {
   const tab = App.chTab;
-  const tabs = [['simbolos', 'Símbolos', 'hash'], ['html', 'HTML', 'file-code'], ['css', 'CSS', 'palette'], ['js', 'JavaScript', 'braces'], ['py', 'Python', 'square-terminal'], ['java', 'Java', 'coffee'], ['kotlin', 'Kotlin', 'smartphone'], ['swift', 'Swift', 'app-window'], ['apis', 'APIs web', 'plug']].filter(t => t[0] === 'simbolos' || CHULETA[t[0]]);
+  const tabs = [['simbolos', 'Símbolos', 'hash'], ['html', 'HTML', 'file-code'], ['css', 'CSS', 'palette'], ['js', 'JavaScript', 'braces'], ['py', 'Python', 'square-terminal'], ['java', 'Java', 'coffee'], ['kotlin', 'Kotlin', 'smartphone'], ['swift', 'Swift', 'app-window'], ['luau', 'Luau', 'gamepad-2'], ['csharp', 'C#', 'hash'], ['cpp', 'C++', 'square-code'], ['c', 'C', 'cpu'], ['sql', 'SQL', 'database'], ['apis', 'APIs web', 'plug']].filter(t => t[0] === 'simbolos' || CHULETA[t[0]]);
   const lista = tab === 'simbolos' ? CHULETA.simbolos.map(simboloHtml).join('') : CHULETA[tab].map(e => entradaHtml(e, tab)).join('');
   return '<h1 class="tit-vista">Chuleta</h1><p class="sub-vista">Lo esencial de cada lenguaje en un vistazo, con ejemplos listos para copiar.</p>' +
     '<div class="tabs desliza" role="tablist">' + tabs.map(t => '<button class="tab' + (tab === t[0] ? ' activo' : '') + '" role="tab" aria-selected="' + (tab === t[0]) + '" data-act="chtab" data-t="' + t[0] + '">' + ic(t[2]) + t[1] + '</button>').join('') + '</div>' +
@@ -1017,7 +1017,7 @@ function vistaChuleta() {
 }
 
 function simboloHtml(s) {
-  const usos = ['html', 'css', 'js', 'py', 'java', 'kotlin', 'swift'].filter(k => s.u[k] && CURSOS[k]);
+  const usos = ['html', 'css', 'js', 'py', 'java', 'kotlin', 'swift', 'luau', 'csharp', 'cpp', 'c'].filter(k => s.u[k] && CURSOS[k]);
   return '<article class="ch-sim tarjeta" data-texto="' + esc(sinAcentos(s.s + ' ' + s.n + ' ' + usos.map(k => s.u[k]).join(' '))) + '"><div class="ch-glifo">' + esc(s.s) + '</div><div class="ch-sim-txt"><h3>' + esc(s.n) + '</h3><dl>' + usos.map(k => '<div class="ch-uso" style="' + estiloCurso(CURSOS[k]) + '"><dt>' + CURSOS[k].nombre + '</dt><dd class="md">' + md(s.u[k]) + '</dd></div>').join('') + '</dl></div></article>';
 }
 
@@ -1830,19 +1830,19 @@ const TIPOS = {
   }
 };
 
-const COMPILADOS = ['java', 'kotlin', 'swift'];
+const COMPILADOS = ['java', 'kotlin', 'swift', 'luau', 'c', 'cpp', 'csharp', 'sql'];
 function esCompilado(l) {
   return COMPILADOS.indexOf(l) >= 0;
 }
 
 function correrEj(ej, code, tests) {
-  if (ej.lang === 'py') return Py.run(code, tests, ej.in);
-  if (esCompilado(ej.lang)) return JsRun.lenguaje(ej.lang, code, tests, { entradas: ej.in || [] });
+  if (ej.lang === 'py') return Py.run(code, tests, ej.in, ej.archivos);
+  if (esCompilado(ej.lang)) return JsRun.lenguaje(ej.lang, code, tests, { entradas: ej.in || [], archivos: ej.archivos || null, sim: ej.sim || null, pre: ej.pre || null, modulos: ej.modulos || null, db: ej.db || null });
   return JsRun.correr(code, tests, opJs(ej));
 }
 
 function opJs(ej, extra) {
-  return Object.assign({ espera: ej.espera || (ej.node ? 120 : 0), node: !!ej.node, archivos: ej.archivos, modulos: ej.modulos, entrada: ej.entrada, archivo: ej.archivo, argv: ej.argv, peticiones: ej.peticiones }, extra || {});
+  return Object.assign({ espera: ej.espera || (ej.fb ? 250 : ej.node ? 120 : 0), node: !!ej.node, archivos: ej.archivos, modulos: ej.modulos, entrada: ej.entrada, archivo: ej.archivo, argv: ej.argv, peticiones: ej.peticiones, fb: ej.fb }, extra || {});
 }
 
 function escucharConsola(f, pre) {

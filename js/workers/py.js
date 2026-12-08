@@ -61,9 +61,26 @@ def _cob_eval(tests, g):
             res.append(False)
     return res
 
+def _cob_carpeta(archivos):
+    import os, shutil
+    base = '/home/pyodide/cob'
+    shutil.rmtree(base, ignore_errors=True)
+    os.makedirs(base, exist_ok=True)
+    os.chdir(base)
+    for k, v in (archivos or {}).items():
+        if k.endswith('/') or v is None:
+            os.makedirs(k, exist_ok=True)
+            continue
+        d = os.path.dirname(k)
+        if d:
+            os.makedirs(d, exist_ok=True)
+        with open(k, 'w', encoding='utf-8') as f:
+            f.write(v)
+
 def _cob_run(js):
     m = json.loads(js)
     code = m.get('code', '')
+    _cob_carpeta(m.get('archivos'))
     g = _cob_ns()
     def fn(entrada):
         g['input'] = entrada

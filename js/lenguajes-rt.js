@@ -9,7 +9,7 @@ const __L = (() => {
     IndexOutOfBoundsException: 'RuntimeException', NullPointerException: 'RuntimeException', NumberFormatException: 'IllegalArgumentException',
     IllegalArgumentException: 'RuntimeException', IllegalStateException: 'RuntimeException', UnsupportedOperationException: 'RuntimeException',
     ClassCastException: 'RuntimeException', NoSuchElementException: 'RuntimeException', InputMismatchException: 'NoSuchElementException',
-    ConcurrentModificationException: 'RuntimeException', RuntimeException: 'Exception', Exception: 'Throwable', Error: 'Throwable', StackOverflowError: 'Error'
+    ConcurrentModificationException: 'RuntimeException', RuntimeException: 'Exception', IOException: 'Exception', FileNotFoundException: 'IOException', NoSuchFileException: 'IOException', FileAlreadyExistsException: 'IOException', DirectoryNotEmptyException: 'IOException', Exception: 'Throwable', Error: 'Throwable', StackOverflowError: 'Error'
   };
   class Excepcion extends Error {
     constructor(nombre, msg) {
@@ -26,10 +26,11 @@ const __L = (() => {
     get mensaje() { return this.__msg; }
     toString() { return L.nombreExc(this) + (this.__msg != null ? ': ' + this.__msg : ''); }
   }
-  const PAQ = { NoSuchElementException: 'java.util.', InputMismatchException: 'java.util.', ConcurrentModificationException: 'java.util.', NotImplementedError: 'kotlin.', UninitializedPropertyAccessException: 'kotlin.' };
+  const PAQ = { IOException: 'java.io.', FileNotFoundException: 'java.io.', NoSuchFileException: 'java.nio.file.', FileAlreadyExistsException: 'java.nio.file.', DirectoryNotEmptyException: 'java.nio.file.', NoSuchElementException: 'java.util.', InputMismatchException: 'java.util.', ConcurrentModificationException: 'java.util.', NotImplementedError: 'kotlin.', UninitializedPropertyAccessException: 'kotlin.' };
   L.nombreExc = e => (e.__usuario || L.lang === 'swift' ? '' : PAQ[e.name] || 'java.lang.') + e.name;
   L.reporte = e => {
     const linea = e && e.__linea ? e.__linea : null;
+    if (e && e.__texto) return { tipo: e.name || 'Error', msg: e.message || '', texto: e.__texto, linea };
     if (e instanceof Excepcion) {
       if (e.name === 'Fatal error') return { tipo: 'Fatal error', msg: e.__msg || '', texto: 'Fatal error: ' + (e.__msg || ''), linea };
       const n = L.nombreExc(e);
@@ -329,6 +330,205 @@ const __L = (() => {
     a.__arr = tipo || 'obj';
     return a;
   };
+  const FS = { archivos: new Map(), carpetas: new Set(['']) };
+  L.FS = FS;
+  const rutaN = p => {
+    const r = [];
+    String(p).replace(/\\/g, '/').split('/').forEach(x => {
+      if (!x || x === '.') return;
+      if (x === '..') r.pop();
+      else r.push(x);
+    });
+    return r.join('/');
+  };
+  const padreDe = p => p.split('/').slice(0, -1).join('/');
+  const mkdirs = p => {
+    let a = '';
+    p.split('/').filter(Boolean).forEach(x => {
+      a = a ? a + '/' + x : x;
+      FS.carpetas.add(a);
+    });
+  };
+  const hijosDe = r => {
+    const pre = r ? r + '/' : '';
+    const n = new Set();
+    FS.archivos.forEach((v, k) => {
+      if (k.startsWith(pre) && k.slice(pre.length).indexOf('/') < 0) n.add(k);
+    });
+    FS.carpetas.forEach(k => {
+      if (k && k.startsWith(pre) && k.slice(pre.length).indexOf('/') < 0) n.add(k);
+    });
+    return Array.from(n).sort();
+  };
+  L.fsIni = a => {
+    FS.archivos.clear();
+    FS.carpetas = new Set(['']);
+    Object.entries(a || {}).forEach(([k, v]) => {
+      const r = rutaN(k);
+      if (/\/$/.test(k) || v === null) mkdirs(r);
+      else {
+        mkdirs(padreDe(r));
+        FS.archivos.set(r, String(v));
+      }
+    });
+  };
+  L.archivo = p => (FS.archivos.has(rutaN(p)) ? FS.archivos.get(rutaN(p)) : null);
+  L.existe = p => FS.archivos.has(rutaN(p)) || FS.carpetas.has(rutaN(p));
+  L.esCarpeta = p => FS.carpetas.has(rutaN(p));
+  L.ruta = (...ps) => ps.filter(x => x !== '').join('/');
+  const noExiste = r => (L.lang === 'kotlin' ? L.exc('FileNotFoundException', r + ' (No such file or directory)') : L.lang === 'swift' ? L.exc('CocoaError', 'The file “' + r + '” couldn’t be opened because there is no such file.') : L.exc('NoSuchFileException', r));
+  L.F = {
+    leer: p => {
+      const r = rutaN(p);
+      if (!FS.archivos.has(r)) throw noExiste(String(p));
+      return FS.archivos.get(r);
+    },
+    escribir: (p, t) => {
+      const r = rutaN(p);
+      if (!FS.carpetas.has(padreDe(r))) throw noExiste(String(p));
+      if (FS.carpetas.has(r)) throw L.exc('IOException', 'Is a directory: ' + p);
+      FS.archivos.set(r, String(t));
+      return String(p);
+    },
+    agregar: (p, t) => {
+      const r = rutaN(p);
+      if (!FS.carpetas.has(padreDe(r))) throw noExiste(String(p));
+      FS.archivos.set(r, (FS.archivos.get(r) || '') + String(t));
+    },
+    lineas: p => {
+      const t = L.F.leer(p);
+      const l = t.split(/\r?\n/);
+      if (l.length && l[l.length - 1] === '') l.pop();
+      return l;
+    },
+    escribirLineas: (p, l) => L.F.escribir(p, Array.from(l).map(x => L.s(x) + '\n').join('')),
+    existe: p => L.existe(p),
+    esCarpeta: p => FS.carpetas.has(rutaN(p)),
+    esArchivo: p => FS.archivos.has(rutaN(p)),
+    crearCarpeta: (p, rec) => {
+      const r = rutaN(p);
+      if (!rec) {
+        if (FS.carpetas.has(r) || FS.archivos.has(r)) throw L.exc('FileAlreadyExistsException', String(p));
+        if (!FS.carpetas.has(padreDe(r))) throw noExiste(String(p));
+      }
+      mkdirs(r);
+      return String(p);
+    },
+    crearArchivo: p => {
+      const r = rutaN(p);
+      if (FS.archivos.has(r)) throw L.exc('FileAlreadyExistsException', String(p));
+      return L.F.escribir(p, '');
+    },
+    borrar: (p, estricto) => {
+      const r = rutaN(p);
+      if (FS.archivos.has(r)) {
+        FS.archivos.delete(r);
+        return true;
+      }
+      if (FS.carpetas.has(r) && r) {
+        if (hijosDe(r).length) throw L.exc('DirectoryNotEmptyException', String(p));
+        FS.carpetas.delete(r);
+        return true;
+      }
+      if (estricto) throw noExiste(String(p));
+      return false;
+    },
+    lista: p => {
+      const r = rutaN(p);
+      if (!FS.carpetas.has(r)) throw noExiste(String(p));
+      return hijosDe(r);
+    },
+    copiar: (a, b) => {
+      if (FS.archivos.has(rutaN(b))) throw L.exc('FileAlreadyExistsException', String(b));
+      L.F.escribir(b, L.F.leer(a));
+      return String(b);
+    },
+    mover: (a, b) => {
+      const t = L.F.leer(a);
+      L.F.escribir(b, t);
+      FS.archivos.delete(rutaN(a));
+      return String(b);
+    },
+    tam: p => L.F.leer(p).length
+  };
+  class Archivo {
+    constructor(a, b) {
+      this.ruta = b === undefined ? String(a) : L.ruta(String(a), String(b));
+    }
+    get r() { return rutaN(this.ruta); }
+    exists() { return L.existe(this.ruta); }
+    mkdir() {
+      if (L.existe(this.ruta) || !FS.carpetas.has(padreDe(this.r))) return false;
+      FS.carpetas.add(this.r);
+      return true;
+    }
+    mkdirs() {
+      if (L.existe(this.ruta)) return false;
+      mkdirs(this.r);
+      return true;
+    }
+    isDirectory() { return FS.carpetas.has(this.r); }
+    isFile() { return FS.archivos.has(this.r); }
+    get k_isDirectory() { return this.isDirectory(); }
+    get k_isFile() { return this.isFile(); }
+    get k_name() { return this.getName(); }
+    get k_path() { return this.ruta; }
+    get k_extension() {
+      const m = /\.([^./]*)$/.exec(this.getName());
+      return m ? m[1] : '';
+    }
+    get k_nameWithoutExtension() { return this.getName().replace(/\.[^.]*$/, ''); }
+    get k_parent() { return padreDe(this.ruta) || null; }
+    getName() { return this.ruta.split('/').filter(Boolean).pop() || ''; }
+    getPath() { return this.ruta; }
+    getParent() { return padreDe(this.ruta) || null; }
+    toString() { return this.ruta; }
+    length() { return FS.archivos.has(this.r) ? FS.archivos.get(this.r).length : 0; }
+    delete() {
+      try {
+        return L.F.borrar(this.ruta, false);
+      } catch (e) {
+        return false;
+      }
+    }
+    deleteRecursively() {
+      const r = this.r;
+      Array.from(FS.archivos.keys()).forEach(k => {
+        if (k === r || k.startsWith(r + '/')) FS.archivos.delete(k);
+      });
+      Array.from(FS.carpetas).forEach(k => {
+        if (k && (k === r || k.startsWith(r + '/'))) FS.carpetas.delete(k);
+      });
+      return true;
+    }
+    createNewFile() {
+      if (FS.archivos.has(this.r)) return false;
+      L.F.escribir(this.ruta, '');
+      return true;
+    }
+    renameTo(otro) {
+      try {
+        L.F.mover(this.ruta, otro instanceof Archivo ? otro.ruta : otro);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+    list() {
+      if (!FS.carpetas.has(this.r)) return null;
+      return L.arr('string', hijosDe(this.r).map(k => k.split('/').pop()));
+    }
+    listFiles() {
+      if (!FS.carpetas.has(this.r)) return null;
+      return L.arr('File', hijosDe(this.r).map(k => new Archivo(k)));
+    }
+    readText() { return L.F.leer(this.ruta); }
+    writeText(t) { L.F.escribir(this.ruta, t); }
+    appendText(t) { L.F.agregar(this.ruta, t); }
+    readLines() { return L.F.lineas(this.ruta); }
+  }
+  L.Archivo = Archivo;
+  L.FM = { __fm: true };
   L.arr = (tipo, items) => {
     const a = items.slice();
     a.__arr = tipo || 'obj';
