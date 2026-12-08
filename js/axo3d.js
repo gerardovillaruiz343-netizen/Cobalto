@@ -362,6 +362,13 @@ const Axo3D = (() => {
       nodo(g, M.anillo, C.marino, [x, y, sup(x, y) + 0.035], [1, 1, 1], [0, 0.42 * s, 0], { co: 0.5, br: 0.8 });
     });
     nodo(g, M.puente, C.marino, [0, 0.3, sup(0, 0.4) + 0.035], [1, 1, 1], [0, 0, 0], { co: 0.5, br: 0.8 });
+    const le = N.lentes = nodo(N.cabeza, null, null);
+    [-1, 1].forEach(s => {
+      const x = 0.245 * s, y = 0.36;
+      nodo(le, M.disco, C.marino, [x, y, sup(x, y) + 0.04], [0.125, 1.4, 0.1], [Math.PI / 2, 0, -0.42 * s], { co: 0.2, br: 1 });
+      nodo(le, M.anillo, C.marino, [x, y, sup(x, y) + 0.036], [1, 0.8, 1], [0, 0.42 * s, 0], { co: 0.5, br: 0.8 });
+    });
+    nodo(le, M.puente, C.marino, [0, 0.3, sup(0, 0.4) + 0.035], [1, 1, 1], [0, 0, 0], { co: 0.5, br: 0.8 });
     const go = N.acc.gorra = nodo(N.cabeza, null, null, [0, 0.6, -0.03], null, [-0.2, 0.55, 0.06]);
     nodo(go, M.cupula, C.oro, [0, 0, 0], [1.06, 1, 0.92], [0, 0, 0], { br: 0.4 });
     nodo(go, M.esfB, C.oro2, [0, 0.32, 0], [0.045, 0.03, 0.045]);
@@ -687,6 +694,12 @@ const Axo3D = (() => {
     N.bAbiertaM.ea = [animo === 'celebra' ? 1.12 : 1, ab * (animo === 'celebra' ? 1.15 : 1), 1];
     N.lengua.vis = ab > 0.6;
     Object.keys(N.acc).forEach(a => { N.acc[a].vis = op.acc === a; });
+    N.lentes.vis = !!op.lentes;
+    if (op.lentes && op.lentesCae) {
+      const pc = Math.min(1, Math.max(0, (t - i.t0) / 0.55));
+      const caida = pc < 1 ? (1 - pc) * (1 - pc) * 0.7 - Math.sin(pc * Math.PI) * 0.03 : 0;
+      N.lentes.pos = [0, caida, 0];
+    }
     N.laptop.vis = lap;
     return y;
   }
