@@ -139,6 +139,7 @@ i[data-lucide="search"]::before { content: '⌕'; }
   white-space: pre-wrap;
 }
 [data-tema="noche"] .md code, [data-tema="noche"] code.ch-mini { color: #a9c1ff; }
+.md code.cod-bloque { display: block; margin: 8px 0; padding: 10px 14px; border-radius: 12px; white-space: pre; overflow-x: auto; line-height: 1.5; }
 
 .btn {
   --c: var(--cobalto);
@@ -491,6 +492,19 @@ i[data-lucide="search"]::before { content: '⌕'; }
 .ruta-deco.der { right: 0; top: 16%; }
 .ruta-deco.izq { left: 0; top: 56%; }
 @media (max-width: 560px) { .ruta-deco { display: none; } }
+.nivel-hito { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 52px 0 -12px; text-align: center; }
+.nivel-hito .nivel-tarjeta { position: relative; display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 8px; background: var(--sup); border: 2px solid var(--cc); border-radius: 999px; box-shadow: 0 4px 0 var(--ch); }
+.nivel-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--cc); color: var(--ct); }
+.nivel-ic .ic { width: 24px; height: 24px; }
+.nivel-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+.nivel-txt small { font-size: .74rem; font-weight: 700; color: var(--tenue); }
+.nivel-txt b { font-family: var(--display); font-size: 1.25rem; color: var(--texto); }
+.nivel-puntos { display: flex; gap: 4px; margin-left: 4px; }
+.nivel-puntos i { width: 8px; height: 8px; border-radius: 50%; background: var(--linea-2); }
+.nivel-puntos i.on { background: var(--cc); }
+.nivel-desc { max-width: 420px; margin: 0; font-size: .86rem; color: var(--suave); }
+.nivel-hito.bloqueado .nivel-tarjeta { filter: grayscale(.8); }
+.fin-ruta b { color: var(--texto); }
 .fin-ruta { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 40px auto 10px; color: var(--tenue); text-align: center; max-width: 360px; }
 .fin-ruta .ic { width: 60px; height: 60px; color: var(--oro); }
 .fab-practica {

@@ -3,7 +3,7 @@ const EJ = {};
 
 function registrarCurso(id, fabrica) {
   const X = (o, x) => (x ? Object.assign(o, x) : o);
-  const U = (titulo, desc, lecciones) => ({ titulo, desc, lecciones });
+  const U = (titulo, desc, lecciones, x) => X({ titulo, desc, lecciones }, x);
   const L = (titulo, ej) => ({ titulo, ej });
   const M = (titulo, ej) => ({ titulo, ej, mision: true });
   const I = (h, p, c, x) => X({ t: 'info', h, p, c }, x);

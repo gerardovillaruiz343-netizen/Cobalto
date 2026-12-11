@@ -12,6 +12,15 @@ const PISTAS_ERROR = {
   AttributeError: 'Ese valor no tiene ese método o propiedad. Revisa cómo lo escribiste.',
   RangeError: 'Un valor quedó fuera del rango permitido.',
   Tiempo: 'Revisa que cada bucle tenga una condición que en algún momento sea falsa.',
+  RecursionError: 'Una función se llama a sí misma sin parar. Revisa que tenga un caso base que detenga la recursión.',
+  AssertionError: 'Un assert falló: la condición que revisaste no era verdadera.',
+  StopIteration: 'El iterador ya no tiene más elementos. Usa un for o next(it, valor_por_defecto).',
+  ModuleNotFoundError: 'Ese módulo no existe o no está instalado. Revisa cómo escribiste el nombre del import.',
+  ImportError: 'No se pudo importar eso. Revisa el nombre del módulo y de lo que importas.',
+  FileNotFoundError: 'Ese archivo no existe. Revisa el nombre y la carpeta.',
+  UnboundLocalError: 'Usaste una variable local antes de darle valor. Si quieres cambiar una de afuera, usa global o nonlocal.',
+  NotImplementedError: 'Ese método todavía no está escrito: la clase hija debe implementarlo.',
+  OverflowError: 'El número es demasiado grande para esa operación.',
   'Error de compilación': 'El compilador revisa todo antes de ejecutar. Corrige esa línea y vuelve a intentar.',
   ArithmeticException: 'No se puede dividir un número entero entre cero.',
   ArrayIndexOutOfBoundsException: 'Ese índice no existe: el primero es 0 y el último es tamaño - 1.',
@@ -142,11 +151,14 @@ const Py = {
     this.listo = false;
     this.iniciar();
   },
+  pesado(code) {
+    return /^\s*(import|from)\s+(sqlite3|numpy|pandas|matplotlib|scipy|sklearn|zoneinfo|hashlib|hmac|ssl|lzma)\b/m.test(code || '') ? 90000 : undefined;
+  },
   run(code, tests, entradas, archivos) {
-    return this.pedir({ tipo: 'run', code, tests: tests || [], entradas: entradas || [], archivos: archivos || null });
+    return this.pedir({ tipo: 'run', code, tests: tests || [], entradas: entradas || [], archivos: archivos || null }, this.pesado(code));
   },
   repl(code, entradas) {
-    return this.pedir({ tipo: 'repl', code, entradas: entradas || [] });
+    return this.pedir({ tipo: 'repl', code, entradas: entradas || [] }, this.pesado(code));
   },
   compila(code) {
     return this.pedir({ tipo: 'compila', code });

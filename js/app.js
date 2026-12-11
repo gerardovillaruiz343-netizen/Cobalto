@@ -570,6 +570,31 @@ const VISTAS = {
   ajustes: { html: vistaAjustes }
 };
 
+const NIVELES = {
+  principiante: { nombre: 'Principiante', ico: 'sprout', desc: 'Tus primeros programas: variables, decisiones y bucles.' },
+  junior: { nombre: 'Junior', ico: 'code-xml', desc: 'Ya programas: funciones, datos, errores, archivos y textos.' },
+  semisenior: { nombre: 'Semi-Senior', ico: 'cog', desc: 'El lenguaje a fondo: lo que usa un programador profesional todos los días.' },
+  senior: { nombre: 'Senior', ico: 'rocket', desc: 'Algoritmos, concurrencia, bases de datos, APIs, seguridad y arquitectura.' },
+  experto: { nombre: 'Experto', ico: 'crown', desc: 'Cómo funciona por dentro, metaprogramación y tu proyecto final.' }
+};
+const ORDEN_NIVELES = ['principiante', 'junior', 'semisenior', 'senior', 'experto'];
+
+function nivelDeUnidad(c, n) {
+  if (!c.niveles) return null;
+  let r = null;
+  Object.keys(c.niveles).map(Number).sort((a, b) => a - b).forEach(k => {
+    if (n >= k) r = c.niveles[k];
+  });
+  return r;
+}
+
+function nivelHito(c, id, bloqueado) {
+  const nv = NIVELES[id];
+  const k = ORDEN_NIVELES.indexOf(id);
+  const puntos = ORDEN_NIVELES.map((x, i) => '<i class="' + (i <= k ? 'on' : '') + '"></i>').join('');
+  return '<div class="nivel-hito' + (bloqueado ? ' bloqueado' : '') + '" style="' + estiloCurso(c) + '"><div class="nivel-tarjeta"><span class="nivel-ic">' + ic(nv.ico) + '</span><span class="nivel-txt"><small>Nivel ' + (k + 1) + ' de ' + ORDEN_NIVELES.length + '</small><b>' + esc(c.nombre) + ' ' + nv.nombre + '</b></span><span class="nivel-puntos" aria-hidden="true">' + puntos + '</span></div><p class="nivel-desc">' + esc(nv.desc) + '</p></div>';
+}
+
 function vistaAprender() {
   const st = App.st;
   const c = CURSOS[st.curso];
@@ -578,7 +603,8 @@ function vistaAprender() {
   const iAct = act ? ruta.findIndex(n => n.id === act.id) : ruta.length;
   const pct = Math.round(iAct / ruta.length * 100);
   const sig = act ? descNodo(act) : null;
-  let h = '<section class="hero-curso" style="' + estiloCurso(c) + '"><div class="hero-txt"><p class="hero-sup">' + ic(c.icono) + ' Curso de ' + c.nombre + '</p><h1>' + (act ? esc(sig.titulo) : '¡Curso completado!') + '</h1><p class="hero-sub">' + (act ? esc(sig.sub) : 'Terminaste todo el camino. Repasa cuando quieras.') + '</p><div class="hero-prog"><div class="barra-prog clara"><span style="width:' + pct + '%"></span></div><b>' + pct + '%</b></div></div>' +
+  const nvAct = c.niveles ? (act ? nivelDeUnidad(c, act.u.n) : 'experto') : null;
+  let h = '<section class="hero-curso" style="' + estiloCurso(c) + '"><div class="hero-txt"><p class="hero-sup">' + ic(c.icono) + ' Curso de ' + c.nombre + (nvAct ? ' · Nivel ' + NIVELES[nvAct].nombre : '') + '</p><h1>' + (act ? esc(sig.titulo) : '¡Curso completado!') + '</h1><p class="hero-sub">' + (act ? esc(sig.sub) : 'Terminaste todo el camino. Repasa cuando quieras.') + '</p><div class="hero-prog"><div class="barra-prog clara"><span style="width:' + pct + '%"></span></div><b>' + pct + '%</b></div></div>' +
     (act ? '<button class="btn blanco btn-hero" data-act="nodo" data-id="' + act.id + '" data-directo="1">' + ic('play', 'lleno') + (iAct ? 'Continuar' : 'Empezar') + '</button>' : '') + '</section>';
   let idx = 0;
   c.unidades.forEach((u, ui) => {
@@ -586,6 +612,7 @@ function vistaAprender() {
     const iniU = idx;
     const completa = ns.every(nodoHecho);
     const bloqueada = iniU > iAct;
+    if (c.niveles && c.niveles[u.n]) h += nivelHito(c, c.niveles[u.n], bloqueada);
     h += '<section class="unidad' + (bloqueada ? ' bloqueada' : '') + '" id="' + u.id + '" style="' + estiloCurso(c) + '"><header class="unidad-banner"><div class="unidad-txt"><p class="unidad-n">Unidad ' + u.n + (completa ? ' ' + ic('badge-check') : '') + '</p><h2>' + esc(u.titulo) + '</h2><p class="unidad-desc">' + esc(u.desc) + '</p></div><div class="unidad-acc"><button class="btn blanco btn-sm" data-act="guia" data-u="' + u.id + '">' + ic('book-open') + '<span>Guía</span></button>' +
       (bloqueada ? '<button class="btn-saltar" data-act="saltar" data-u="' + u.id + '">' + ic('skip-forward') + '<span>Saltar aquí</span></button>' : '') + '</div></header><div class="ruta">';
     ns.forEach((n, k) => {
@@ -595,7 +622,7 @@ function vistaAprender() {
     });
     h += '<div class="ruta-deco ' + (ui % 2 ? 'izq' : 'der') + '" aria-hidden="true">' + axo({ tam: 112, animo: ['feliz', 'guino', 'normal', 'pensando'][ui % 4], acc: st.acc, pose: ui % 2 ? 'laptop' : null }) + '</div></div></section>';
   });
-  h += '<div class="fin-ruta">' + ic('trophy', 'lleno') + '<p>' + (act ? 'Al final del camino te espera el trofeo de ' + c.nombre + '.' : '¡Trofeo de ' + c.nombre + ' conseguido!') + '</p></div>';
+  h += '<div class="fin-ruta">' + ic(c.meta ? 'crown' : 'trophy', 'lleno') + '<p>' + (c.meta ? (act ? 'Al final del camino te espera el título de <b>' + esc(c.meta) + '</b>.' : '¡Lo lograste! Ahora eres <b>' + esc(c.meta) + '</b>: de cero a experto.') : (act ? 'Al final del camino te espera el trofeo de ' + c.nombre + '.' : '¡Trofeo de ' + c.nombre + ' conseguido!')) + '</p></div>';
   h += '<button class="fab-practica" data-act="ir" data-r="practica" aria-label="Ir a práctica">' + ic('dumbbell') + '</button>';
   return h;
 }

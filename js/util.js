@@ -4,12 +4,12 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 
 function md(s) {
   const cod = [];
-  let h = esc(s).replace(/``\s?([\s\S]+?)\s?``|`([^`\n]+)`/g, (_, a, b) => {
-    cod.push(a != null ? a : b);
+  let h = esc(s).replace(/\n?```[a-z]*\n([\s\S]*?)\n?```\n?|``\s?([\s\S]+?)\s?``|`([^`\n]+)`/g, (_, blo, a, b) => {
+    cod.push(blo != null ? { t: blo, b: true } : { t: a != null ? a : b });
     return '\u0001' + (cod.length - 1) + '\u0002';
   });
   h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
-  return h.replace(/\u0001(\d+)\u0002/g, (_, i) => '<code>' + cod[+i] + '</code>');
+  return h.replace(/\u0001(\d+)\u0002/g, (_, i) => cod[+i].b ? '<code class="cod-bloque">' + cod[+i].t + '</code>' : '<code>' + cod[+i].t + '</code>');
 }
 
 function ic(nombre, cls) {
